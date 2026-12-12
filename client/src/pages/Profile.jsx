@@ -1,0 +1,722 @@
+import { useState, useEffect, useRef } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
+import { useParams, useNavigate } from 'react-router-dom';
+import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
+import PostCard from '../components/PostCard.jsx';
+import ForwardModal from '../components/ForwardModal.jsx';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+import Portal from '../components/Portal.jsx';
+import AgreementModal from '../components/AgreementModal.jsx';
+import { appAlert, appConfirm } from '../components/AppDialog.jsx';
+import { copyToClipboard } from '../clipboard.js';
+
+const PRIVATE_FIELDS = [
+  { key: 'real_name', label: '真实姓名' },
+  { key: 'class_name', label: '班级' },
+  { key: 'email', label: '邮箱' },
+  { key: 'wechat', label: '微信' },
+  { key: 'qq', label: 'QQ' },
+  { key: 'phone', label: '手机号' },
+  { key: 'kuaishou_id', label: '🔥 快手 ID' },
+  { key: 'douyin_id', label: '🎵 抖音号' },
+  { key: 'bilibili_id', label: '📺 哔哩哔哩 UID' },
+  { key: 'xiaohongshu_id', label: '📕 小红书号' },
+  { key: 'weibo_id', label: '🌐 微博 ID' },
+];
+
+const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
+
+export default function Profile() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user, updateUser } = useAuth();
+  const [ownPosts, setOwnPosts] = useState([]);
+  const isMe = !!user && user.uid === id;
+  const [editing, setEditing] = useState(false);
+  const [nickname, setNickname] = useState('');
+  const [bio, setBio] = useState('');
+  const [profileGender, setProfileGender] = useState('');
+  const [friendStatus, setFriendStatus] = useState('none');
+  const [blocked, setBlocked] = useState(false);
+  const [extra, setExtra] = useState({
+    real_name: '', class_name: '', email: '', wechat: '', qq: '', phone: '',
+    kuaishou_id: '', douyin_id: '', bilibili_id: '', xiaohongshu_id: '', weibo_id: '',
+  });
+  const [showFields, setShowFields] = useState({
+    show_real_name: false, show_class_name: false, show_address: false,
+    show_email: false, show_wechat: false, show_qq: false, show_phone: false, show_uid: false,
+    show_kuaishou_id: false, show_douyin_id: false, show_bilibili_id: false, show_xiaohongshu_id: false, show_weibo_id: false,
+    show_liked_posts: false, show_commented_posts: false,
+  });
+  const [grade, setGrade] = useState('');
+  const [department, setDepartment] = useState('');
+  const [gradeSetByAdmin, setGradeSetByAdmin] = useState(false);
+  const [coins, setCoins] = useState(null);
+  const [boundEmail, setBoundEmail] = useState('');
+  const [emailShared, setEmailShared] = useState(false);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [showAgreement, setShowAgreement] = useState(false);
+  const [transferTo, setTransferTo] = useState('');
+  const [transferAmount, setTransferAmount] = useState('');
+  const [transferNote, setTransferNote] = useState('');
+  const [transferPwd, setTransferPwd] = useState('');
+  const [forwarding, setForwarding] = useState(false);
+  const [showDeletion, setShowDeletion] = useState(false);
+  const [deletionFiles, setDeletionFiles] = useState([]);
+  const [deletionNote, setDeletionNote] = useState('');
+  const [deletionRequests, setDeletionRequests] = useState([]);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [followed, setFollowed] = useState(false);
+  const [followModal, setFollowModal] = useState(null);
+  const [myBond, setMyBond] = useState(null);
+  const [interactionTab, setInteractionTab] = useState('liked');
+  const [interactions, setInteractions] = useState({ liked: [], commented: [] });
+  const [interactionsLoading, setInteractionsLoading] = useState(false);
+  const [showProfileShare, setShowProfileShare] = useState(false);
+  const [profileQrImage, setProfileQrImage] = useState('');
+  const [profileAvatarQrSrc, setProfileAvatarQrSrc] = useState('');
+  const profileQrRef = useRef(null);
+  const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
+
+  const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
+
+  const profileQuery = useCachedQuery(
+    `profile:${id}`,
+    () => api.getUser(id),
+    { persist: true }
+  );
+  const followsQuery = useCachedQuery(`profile-follows:${id}`, () => api.getUserFollows(id));
+  const publicPostParams = { userId: id, pageSize: 50 };
+  const publicPostsQuery = useCachedQuery(
+    makeQueryKey('posts', publicPostParams),
+    () => api.getPosts(publicPostParams),
+    { enabled: !isMe }
+  );
+  const profile = profileQuery.data;
+
+  // 必须在 profile 初始化后读取头像，避免组件首次渲染触发 TDZ 白屏。
+  useEffect(() => {
+    let alive = true;
+    setProfileAvatarQrSrc('');
+    if (!profile?.avatar) return undefined;
+    fetch(profile.avatar, { mode: 'cors', credentials: 'same-origin' })
+      .then((response) => { if (!response.ok) throw new Error('头像读取失败'); return response.blob(); })
+      .then((blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      }))
+      .then((dataUrl) => { if (alive) setProfileAvatarQrSrc(String(dataUrl)); })
+      .catch(() => { if (alive) setProfileAvatarQrSrc(''); });
+    return () => { alive = false; };
+  }, [profile?.avatar]);
+
+  const setProfile = profileQuery.updateData;
+  const followStats = followsQuery.data || { followers: [], following: [] };
+  const posts = isMe ? ownPosts : (publicPostsQuery.data?.posts || []);
+
+  useEffect(() => {
+    const u = profile;
+    if (!u) return;
+    setNickname(u.nickname || '');
+    setBio(u.bio || '');
+    setProfileGender(u.profile_gender || '');
+    setBlocked(!!u.blocked_by_me);
+    setFollowed(!!u.is_following);
+  }, [profile, id]);
+
+  useEffect(() => {
+    let active = true;
+    setInteractionsLoading(true);
+    api.getProfileInteractions(id).then((data) => {
+      if (active) setInteractions({ liked: data.liked || [], commented: data.commented || [] });
+    }).catch(() => {
+      if (active) setInteractions({ liked: [], commented: [] });
+    }).finally(() => { if (active) setInteractionsLoading(false); });
+    return () => { active = false; };
+  }, [id, isMe]);
+
+  useEffect(() => {
+    if (!isMe) { setOwnPosts([]); return undefined; }
+    let active = true;
+    api.getMyPosts().then((list) => { if (active) setOwnPosts(list); }).catch(() => {});
+    return () => { active = false; };
+  }, [id, isMe]);
+
+  useEffect(() => {
+    if (!isMe) return;
+    api.me().then((me) => {
+      setExtra({
+        real_name: me.real_name || '',
+        class_name: me.class_name || '',
+        email: me.email || '',
+        wechat: me.wechat || '',
+        qq: me.qq || '',
+        phone: me.phone || '',
+        kuaishou_id: me.kuaishou_id || '', douyin_id: me.douyin_id || '',
+        bilibili_id: me.bilibili_id || '', xiaohongshu_id: me.xiaohongshu_id || '', weibo_id: me.weibo_id || '',
+      });
+      setShowFields({
+        show_real_name: !!me.show_real_name,
+        show_class_name: !!me.show_class_name,
+        show_address: !!me.show_address,
+        show_email: !!me.show_email,
+        show_wechat: !!me.show_wechat,
+        show_qq: !!me.show_qq,
+        show_phone: !!me.show_phone,
+        show_uid: !!me.show_uid,
+        show_kuaishou_id: !!me.show_kuaishou_id, show_douyin_id: !!me.show_douyin_id,
+        show_bilibili_id: !!me.show_bilibili_id, show_xiaohongshu_id: !!me.show_xiaohongshu_id, show_weibo_id: !!me.show_weibo_id,
+        show_liked_posts: !!me.show_liked_posts, show_commented_posts: !!me.show_commented_posts,
+      });
+      setProfileGender(me.profile_gender || '');
+      setGrade(me.grade != null ? String(me.grade) : '');
+      setDepartment(me.department || '');
+      setGradeSetByAdmin(!!me.grade_set_by_admin);
+      setCoins(me.coins);
+      setEmailShared(!!me.email);
+      setBoundEmail(me.bound_email || me.email || '');
+    }).catch(() => {});
+    loadRequests();
+  }, [id, isMe]);
+
+  useEffect(() => {
+    if (!user || user.uid === id) return;
+    api.getFriends()
+      .then((list) => setFriendStatus(list.some((f) => f.uid === id) ? 'friend' : 'none'))
+      .catch(() => {});
+  }, [user?.uid, id]);
+
+  useEffect(() => {
+    if (!user) return;
+    api.getIntimacy().then((b) => setMyBond(b || null)).catch(() => {});
+  }, [user?.uid, id]);
+
+  const refreshBond = async () => {
+    const b = await api.getIntimacy().catch(() => null);
+    setMyBond(b || null);
+    profileQuery.reload();
+  };
+
+  const acceptIntimacy = async () => {
+    try {
+      await api.acceptIntimacy(id);
+      await refreshBond();
+      await appAlert(`绑定成功，你们现在是「${myBond?.relation_type || '亲密关系'}」啦 💞`);
+    } catch (e) { appAlert(e.message); }
+  };
+
+  const unbindIntimacy = async () => {
+    const isPending = myBond?.status === 'pending' && myBond.is_requester;
+    const ok = await appConfirm(
+      isPending ? '确定撤回这条绑定申请吗？' : '解除后双方主页徽章都会消失，确定解除吗？',
+      { okText: isPending ? '撤回申请' : '解除绑定', danger: !isPending }
+    );
+    if (!ok) return;
+    try {
+      await api.removeIntimacy();
+      await refreshBond();
+      await appAlert(isPending ? '已撤回申请' : '已解除亲密关系');
+    } catch (e) { appAlert(e.message); }
+  };
+
+  const saveProfile = async () => {
+    try {
+      const payload = { nickname, bio, profile_gender: profileGender, ...extra, ...showFields };
+      delete payload.address;
+      payload.show_address = false;
+      payload.department = department || null;
+      if (grade.trim() !== '') payload.grade = Number(grade);
+      else payload.grade = null;
+      await api.updateProfile(payload);
+      if (isMe) updateUser({ ...user, nickname, bio });
+      setProfile({ ...profile, nickname, bio, profile_gender: profileGender, ...extra, ...showFields, address: undefined, show_address: false, department: department || null, grade: grade.trim() !== '' ? Number(grade) : null, show_uid: showFields.show_uid });
+      if (department !== (profile.department || '')) {
+        setGradeSetByAdmin(false);
+        setProfile((p) => ({ ...p, tag: null, department: department || null, grade_set_by_admin: false }));
+      }
+      setEditing(false);
+    } catch (e) { alert(e.message); }
+  };
+
+  const copyId = async (text) => {
+    const copied = await copyToClipboard(text);
+    alert(copied ? `已复制用户 ID：${text}` : '复制失败，请重试。');
+  };
+
+  const saveProfileQr = async () => {
+    try { const qrCanvas=profileQrRef.current?.querySelector?.('canvas'); if(!qrCanvas){alert('二维码还未准备好，请稍后重试');return;} setProfileQrImage(await drawQrWithCornerLogo(qrCanvas)); }
+    catch(error){alert(error.message||'主页二维码生成失败');}
+  };
+  const downloadProfileQr = () => {
+    if(!profileQrImage){alert('请先生成二维码图片');return;}
+    try{downloadPngBase64(profileQrImage,`pengshan-profile-${id}.png`);}catch(error){alert('保存主页二维码失败：'+(error.message||'请重试'));}
+  };
+
+  const copyProfileUrl = async () => {
+    const copied = await copyToClipboard(profileUrl);
+    alert(copied ? '主页网址已复制，可以分享给好友' : '复制失败，请检查应用的剪贴板权限后重试。');
+  };
+
+  const addFriend = async () => {
+    try {
+      const r = await api.requestFriend(id);
+      setFriendStatus(r.status === 'accepted' ? 'friend' : 'requested');
+    } catch (e) { alert(e.message); }
+  };
+
+  const toggleFollow = async () => {
+    if (!user) { navigate('/login'); return; }
+    try {
+      const r = await api.followUser(id);
+      setFollowed(r.followed);
+      const stats = await api.getUserFollows(id);
+      followsQuery.updateData(stats);
+      setProfile((p) => ({ ...p, follower_count: stats.followers.length, following_count: stats.following.length }));
+    } catch (e) { alert(e.message); }
+  };
+
+  const toggleBlock = async () => {
+    try {
+      const r = await api.blockUser(id);
+      setBlocked(r.blocked);
+      alert(r.blocked ? '已拉黑该用户，双方将无法发送私信' : '已取消拉黑');
+    } catch (e) { alert(e.message); }
+  };
+
+  const onAvatarChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const res = await api.uploadAvatar(file);
+      setProfile({ ...profile, avatar: res.url });
+      if (isMe) updateUser({ ...user, avatar: res.url });
+    } catch (e) { alert(e.message); }
+  };
+
+  const transfer = async (e) => {
+    e.preventDefault();
+    const amount = Number(transferAmount);
+    if (!transferTo.trim()) { alert('请输入收款用户 ID'); return; }
+    if (!Number.isInteger(amount) || amount <= 0) { alert('请输入正确的校园币数量'); return; }
+    if (!/^\d{6}$/.test(transferPwd)) { alert('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）'); return; }
+    try {
+      const r = await api.transferCoins(transferTo.trim(), amount, transferNote, transferPwd);
+      setCoins(r.coins);
+      setShowTransfer(false);
+      setTransferAmount('');
+      setTransferNote('');
+      setTransferPwd('');
+      alert('转账成功');
+    } catch (err) { alert(err.message); }
+  };
+
+  const submitDeletion = async () => {
+    if (deletionFiles.length === 0) { alert('请上传一张智学网卷子图片'); return; }
+    setSubmitBusy(true);
+    try {
+      await api.requestAccountDeletion(deletionFiles, deletionNote);
+      setShowDeletion(false);
+      setDeletionFiles([]);
+      setDeletionNote('');
+      loadRequests();
+      alert('注销申请已提交，请等待超级管理员审核');
+    } catch (e) { alert(e.message); }
+    finally { setSubmitBusy(false); }
+  };
+
+  if (!profile) return (
+    <div className="page"><div className="container">
+      <div className={profileQuery.error ? 'empty' : 'loading'} style={{ padding: 28, textAlign: 'center' }}>
+        {profileQuery.error ? (
+          <>
+            <div>资料加载失败：{profileQuery.error.message || '网络异常'}</div>
+            <button type="button" className="btn btn-primary" style={{ marginTop: 14 }} onClick={profileQuery.reload}>重新加载</button>
+          </>
+        ) : '正在加载个人资料...'}
+      </div>
+    </div></div>
+  );
+
+  return (
+    <div className="page profile-page">
+      <div className="container profile-container">
+        <div className="profile-header profile-hero">
+          <label style={{ cursor: isMe ? 'pointer' : 'default' }}>
+            <div className="avatar">
+              {profile.avatar ? <img src={profile.avatar} alt="" /> : profile.nickname[0]}
+            </div>
+            {isMe && <input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} />}
+          </label>
+          {editing ? (
+            <Portal>
+              <div className="modal-overlay profile-edit-overlay" onClick={() => setEditing(false)}>
+                <div className="modal-card profile-edit-card" role="dialog" aria-modal="true" aria-label="编辑个人资料" onClick={(e) => e.stopPropagation()}>
+                  <div className="modal-title profile-edit-title">编辑个人资料</div>
+                  <div className="profile-edit-body">
+                    <input className="form-input" style={{ marginBottom: 8, textAlign: 'center' }} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+                    <input className="form-input" style={{ marginBottom: 8 }} placeholder="个性签名" value={bio} onChange={(e) => setBio(e.target.value)} />
+                    <div className="profile-field" style={{ marginBottom: 12 }}>
+                      <label>性别</label>
+                      <select className="form-input" value={profileGender} onChange={(e) => setProfileGender(e.target.value)}>
+                        <option value="">请选择</option><option value="男">男</option><option value="女">女</option><option value="保密">保密</option>
+                      </select>
+                      <label>所属学部</label>
+                      <select className="form-input" value={department} onChange={(e) => setDepartment(e.target.value)}>
+                        <option value="">请选择</option>
+                        <option value="primary">小学部</option>
+                        <option value="middle">初中部</option>
+                      </select>
+                      <label style={{ marginTop: 8 }}>入学年份</label>
+                      <input className="form-input" type="number" placeholder="如 2023" value={grade} onChange={(e) => setGrade(e.target.value)} />
+                      <label className="anon-toggle" style={{ marginTop: 6, fontSize: 12 }}>
+                        <input type="checkbox" checked={showFields.show_uid} onChange={(e) => setShowFields({ ...showFields, show_uid: e.target.checked })} />
+                        <span>在我的主页公开显示 ID</span>
+                      </label>
+                    </div>
+                    <div className="profile-fields">
+                      {PRIVATE_FIELDS.map((f) => (
+                        <div className="profile-field" key={f.key}>
+                          <label>{f.label}</label>
+                          <input className="form-input" placeholder="选填" value={extra[f.key]} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} />
+                          <label className="anon-toggle" style={{ marginTop: 4, fontSize: 12 }}>
+                            <input type="checkbox" checked={showFields[`show_${f.key}`]}
+                              onChange={(e) => setShowFields({ ...showFields, [`show_${f.key}`]: e.target.checked })} />
+                            <span>公开</span>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="profile-privacy-extra">
+                      <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} /><span>允许在主页展示我点赞过的帖子</span></label>
+                      <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} /><span>允许在主页展示我评论过的帖子</span></label>
+                    </div>
+                  </div>
+                  <div className="profile-edit-actions">
+                    <button className="btn btn-primary" onClick={saveProfile}>保存</button>
+                    <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
+                  </div>
+                </div>
+              </div>
+            </Portal>
+          ) : (
+            <div>
+              <h2 style={{ margin: '8px 0 4px' }}>
+                {profile.nickname}
+                {profile.custom_tag && (
+                  <span className="user-custom-tag" style={{ marginLeft: 8, color: profile.tag_color || 'var(--primary)' }}>
+                    {profile.custom_tag}
+                  </span>
+                )}
+              </h2>
+              {profile.bio && <p style={{ color: 'var(--text-light)', fontSize: 14 }}>{profile.bio}</p>}
+              {profile.profile_gender && <div className="profile-tags"><span className="profile-tag tag-grade">{profile.profile_gender === '男' ? '♂ 男' : profile.profile_gender === '女' ? '♀ 女' : '⚧ 保密'}</span></div>}
+              {((profile.grade != null) || profile.tag || profile.department || profile.role === 'admin' || profile.role === 'super') && (
+                <div className="profile-tags">
+                  {profile.role === 'super' && <span className="profile-tag tag-super">🛡️ 超级管理员</span>}
+                  {profile.role === 'admin' && <span className="profile-tag tag-admin">🛡️ 管理员</span>}
+                  {profile.department === 'primary' && <span className="profile-tag tag-grade">🏫 小学部</span>}
+                  {profile.department === 'middle' && <span className="profile-tag tag-grade">🏫 初中部</span>}
+                  {profile.grade != null && <span className="profile-tag tag-grade">📅 {profile.grade}级</span>}
+                  {profile.tag === 'graduate' && <span className="profile-tag tag-graduate">🎓 毕业生</span>}
+                  {profile.tag === 'student' && <span className="profile-tag tag-student">📚 在校生</span>}
+                  {profile.tag && profile.tag !== 'graduate' && profile.tag !== 'student' && (
+                    <span className="profile-tag tag-student">🏷️ {profile.tag}</span>
+                  )}
+                  {profile.intimacy && (
+                    <span className="profile-tag"
+                      style={{ background: 'var(--primary)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                      onClick={() => navigate(`/profile/${profile.intimacy.peer_uid}`)}>
+                      💞 {profile.intimacy.relation_type} · {profile.intimacy.peer_nickname}
+                    </span>
+                  )}
+                </div>
+              )}
+              {profile.uid && (
+                <p onClick={() => copyId(profile.uid)} title="点击复制 ID"
+                  style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 4, fontFamily: 'monospace', cursor: 'pointer', userSelect: 'none' }}>
+                  ID：{profile.uid} <span style={{ fontSize: 11, color: 'var(--primary)' }}>📋 点击复制</span>
+                </p>
+              )}
+              <p className="profile-stats" style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 8 }}>
+                帖子 {posts.length}
+                <button type="button" className="stat-link" onClick={() => setFollowModal('following')}>关注 {followStats.following.length}</button>
+                <button type="button" className="stat-link" onClick={() => setFollowModal('followers')}>粉丝 {followStats.followers.length}</button>
+                {profile.reputation !== undefined && <> · 信誉分 {profile.reputation}</>}
+                {isMe && coins != null && <> · 🪙 {coins} 校园币</>}
+                {' '}· 加入于 {profile.created_at?.slice(0, 10)}
+              </p>
+              {isMe && <button className="btn btn-secondary" style={{ marginTop: 12 }} onClick={() => setEditing(true)}>编辑资料</button>}
+              {!isMe && user && (
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+                  <button className={followed ? 'btn btn-secondary' : 'btn btn-primary'} onClick={toggleFollow}>
+                    {followed ? '已关注（点击取消）' : '关注'}
+                  </button>
+                  {friendStatus === 'friend' ? (
+                    <button className="btn btn-secondary" disabled>已是好友</button>
+                  ) : friendStatus === 'requested' ? (
+                    <button className="btn btn-secondary" disabled>已发送请求</button>
+                  ) : (
+                    <button className="btn btn-primary" onClick={addFriend}>加好友</button>
+                  )}
+                  {friendStatus === 'friend' && (
+                    myBond && myBond.peer_uid === id ? (
+                      myBond.status === 'accepted' ? (
+                        <button className="btn btn-secondary" onClick={unbindIntimacy}>💞 解除「{myBond.relation_type}」</button>
+                      ) : myBond.is_requester ? (
+                        <button className="btn btn-secondary" onClick={unbindIntimacy}>撤回绑定申请</button>
+                      ) : (
+                        <button className="btn btn-primary" onClick={acceptIntimacy}>同意「{myBond.relation_type}」绑定</button>
+                      )
+                    ) : myBond ? (
+                      <button className="btn btn-secondary" onClick={() => navigate('/friends')}>已有亲密关系</button>
+                    ) : (
+                      <button className="btn btn-primary" onClick={() => navigate('/friends', { state: { bindTarget: id } })}>💞 绑亲密关系</button>
+                    )
+                  )}
+                  <button className="btn btn-secondary" onClick={() => navigate(`/messages/${id}`)} disabled={blocked || profile.blocked_me}>
+                    {profile.blocked_me && !blocked ? '对方已拉黑你' : '发私信'}
+                  </button>
+                  <button className="btn btn-secondary" style={{ color: blocked ? 'var(--text-light)' : 'var(--danger)' }} onClick={toggleBlock}>
+                    {blocked ? '已拉黑（点击取消）' : '拉黑'}
+                  </button>
+                </div>
+              )}
+              <div style={{ marginTop: 10, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowProfileShare(true)}>🔗 主页二维码 / 网址</button>
+                {user && <button className="btn btn-secondary" onClick={() => setForwarding(true)}>📤 转发该主页</button>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {!isMe && (
+          <div className="detail-card" style={{ marginBottom: 16 }}>
+            {(() => {
+              const visible = PRIVATE_FIELDS.filter((f) => profile[f.key]);
+              return visible.length > 0 ? (
+                <>
+                  <h3 style={{ fontSize: 15, marginBottom: 10 }}>联系方式</h3>
+                  <div className="profile-fields">
+                    {visible.map((f) => (
+                      <div className="profile-field" key={f.key}>
+                        <label>{f.label}</label>
+                        <div style={{ fontSize: 14, wordBreak: 'break-word' }}>{profile[f.key]}</div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : <p className="anon-hint">该用户未公开资料</p>;
+            })()}
+          </div>
+        )}
+
+        {isMe && (
+          <div className="detail-card" style={{ marginBottom: 16 }}>
+            <h3 style={{ fontSize: 15, marginBottom: 10 }}>我的功能</h3>
+            <div className="profile-quick-links">
+              <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/nearby')}>📍 附近的人</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/settings')}>⚙️ 设置与隐私</button>
+              {(user.role === 'admin' || user.role === 'super') && (
+                <button className="btn btn-secondary" onClick={() => navigate('/admin')}>🛡️ 管理</button>
+              )}
+              
+            </div>
+          </div>
+        )}
+
+        {isMe && (
+          <div className="detail-card coin-card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>🪙 我的校园币：{coins ?? 0}</div>
+                <div className="anon-hint" style={{ marginTop: 4 }}>可向其他同学转账，也可在群聊中发红包</div>
+                <div className="bound-email-row">
+                  <span>提现绑定邮箱：<b>{boundEmail || '未绑定'}</b></span>
+                  {!emailShared && <button type="button" onClick={() => navigate('/withdraw')}>{boundEmail ? '修改' : '去绑定'}</button>}
+                  <span className="bound-email-note">{emailShared ? '与账号邮箱共用' : '与编辑资料中的公开邮箱相互独立'}</span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-primary" onClick={() => setShowTransfer(true)}>转账</button>
+                <button className="btn btn-secondary" onClick={() => navigate('/wallet')}>资金记录</button>
+                <button className="btn btn-secondary" onClick={() => navigate('/messages')}>去群聊发红包</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isMe && (
+          <div id="account" className="detail-card" style={{ marginBottom: 16 }}>
+            <h3 style={{ fontSize: 15, marginBottom: 8 }}>注销账号</h3>
+            <p className="anon-hint" style={{ textAlign: 'left', marginBottom: 8 }}>
+              为保障账号安全，注销需先提交申请：上传一张智学网卷子图片（卷子标题、姓名、智学号、班级号数需清晰可辨），
+              经超级管理员审核同意后，账号才会被注销并删除全部数据。
+            </p>
+            {deletionRequests.length > 0 && (
+              <div className="deletion-status">
+                {deletionRequests.map((r) => (
+                  <div key={r.id} className="deletion-status-item">
+                    <span>申请 #{r.id} · {r.status === 'pending' ? '审核中' : r.status === 'approved' ? '已通过' : '已驳回'}</span>
+                    {r.admin_note && <span className="muted"> · 理由：{r.admin_note}</span>}
+                    <span className="post-time">{r.created_at}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button className="btn btn-danger" onClick={() => setShowDeletion(true)}>申请注销账号</button>
+          </div>
+        )}
+
+        <div className="detail-card profile-interactions" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginBottom: 10 }}>{isMe ? '我的互动' : '主页互动'}</h3>
+          {isMe && <p className="anon-hint" style={{ textAlign: 'left' }}>是否公开由你在「编辑资料」中控制；默认仅自己可见。</p>}
+          <div className="profile-interaction-tabs">
+            <button type="button" className={interactionTab === 'liked' ? 'active' : ''} onClick={() => setInteractionTab('liked')}>❤️ 点赞过</button>
+            <button type="button" className={interactionTab === 'commented' ? 'active' : ''} onClick={() => setInteractionTab('commented')}>💬 评论过</button>
+          </div>
+          {interactionsLoading ? <div className="loading">正在加载互动记录…</div> :
+            (interactionTab === 'liked' ? interactions.liked : interactions.commented).length === 0 ?
+              <div className="empty" style={{ padding: 24 }}>{!isMe && !(interactionTab === 'liked' ? profile.show_liked_posts : profile.show_commented_posts) ? '该用户未公开此项互动记录' : '暂无记录'}</div> :
+              (interactionTab === 'liked' ? interactions.liked : interactions.commented).map((p) => <PostCard key={p.id} post={p} />)
+          }
+        </div>
+
+        <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
+        {posts.length === 0 ? (
+          <div className="empty"><div className="empty-icon">📭</div><div>暂无帖子</div></div>
+        ) : posts.map((p) => (
+          <div key={p.id}>
+            {isMe && (
+              <div className="my-post-status">
+                <span className={`status-pill status-${p.status}`}>{STATUS_TEXT[p.status] || p.status}</span>
+                {p.status === 'rejected' && p.review_note && <span className="muted">驳回理由：{p.review_note}</span>}
+              </div>
+            )}
+            <PostCard post={p} />
+          </div>
+        ))}
+      </div>
+
+      {showProfileShare && (
+        <Portal><div className="modal-overlay" onClick={() => setShowProfileShare(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">分享个人主页</div>
+            <div className="modal-sub">扫描二维码即可打开该用户的校园墙主页</div>
+            <div ref={profileQrRef} style={{ position: 'relative', display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
+              <QRCodeCanvas value={profileUrl} size={240} level="H" includeMargin imageSettings={profileAvatarQrSrc ? { src: profileAvatarQrSrc, width: 72, height: 72, excavate: true } : undefined} />
+
+            </div>
+            <div style={{ margin: '10px 0', padding: 10, borderRadius: 8, background: 'var(--bg-secondary)', fontSize: 12, wordBreak: 'break-all' }}>{profileUrl}</div>
+            <button type="button" className="btn btn-primary btn-block" onClick={copyProfileUrl}>复制主页网址</button>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={saveProfileQr}>保存主页二维码</button>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowProfileShare(false)}>关闭</button>
+          </div>
+        </div></Portal>
+      )}
+      {profileQrImage && (
+        <Portal><div className="modal-overlay" onClick={() => setProfileQrImage('')}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">保存主页二维码</div>
+            <div className="modal-sub">二维码已生成，可直接下载 PNG 保存到手机</div>
+            <img src={profileQrImage} alt="个人主页二维码" style={{ display: 'block', width: '100%', maxWidth: 320, margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={downloadProfileQr}>⬇ 下载二维码 PNG</button>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setProfileQrImage('')}>完成</button>
+          </div>
+        </div></Portal>
+      )}
+      {forwarding && <ForwardModal share={{ type: 'profile', id: profile.uid }} onClose={() => setForwarding(false)} />}
+
+      {followModal && (
+        <Portal><div className="modal-overlay" onClick={() => setFollowModal(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">{followModal === 'followers' ? '粉丝' : '关注'}</div>
+            <div className="follow-list">
+              {(followModal === 'followers' ? followStats.followers : followStats.following).map((u) => (
+                <button key={u.uid} type="button" className="follow-item"
+                  onClick={() => { setFollowModal(null); navigate(`/profile/${u.uid}`); }}>
+                  <span className="follow-avatar">{u.avatar ? <img src={u.avatar} alt="" /> : (u.nickname || '?')[0]}</span>
+                  <span className="follow-name">{u.nickname}<small>@{u.username}</small></span>
+                  {u.custom_tag && <span style={{ color: u.tag_color || 'var(--primary)', fontSize: 12 }}>{u.custom_tag}</span>}
+                </button>
+              ))}
+              {(followModal === 'followers' ? followStats.followers : followStats.following).length === 0 && (
+                <div className="muted" style={{ textAlign: 'center', padding: 16 }}>暂无</div>
+              )}
+            </div>
+          </div>
+        </div></Portal>
+      )}
+
+      {showTransfer && (
+        <Portal><div className="modal-overlay" onClick={() => setShowTransfer(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">🪙 校园币转账</div>
+            <div className="modal-sub">当前余额：{coins ?? 0} 校园币</div>
+            <form onSubmit={transfer}>
+              <div className="form-group">
+                <label className="form-label">收款用户 ID</label>
+                <input className="form-input" value={transferTo} onChange={(e) => setTransferTo(e.target.value)} placeholder="在对方主页点击 ID 可复制" />
+              </div>
+              <div className="form-group">
+                <label className="form-label">转账数量</label>
+                <input className="form-input" type="number" min="1" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">备注（可选）</label>
+                <input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">支付密码</label>
+                <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
+              </div>
+              <p className="legal-notice" style={{ textAlign: 'left' }}>
+                校园币不可提现，转错账号或产生纠纷由双方协商解决。确认转账即同意
+                <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+              </p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)}>取消</button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>确认转账</button>
+              </div>
+            </form>
+          </div>
+        </div></Portal>
+      )}
+
+      {showDeletion && (
+        <Portal><div className="modal-overlay" onClick={() => setShowDeletion(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">申请注销账号</div>
+            <div className="modal-sub">
+              请上传智学网中任意一张卷子的图片，并确保卷子标题、姓名、智学号、班级号数清晰可见。提交后需超级管理员审核同意。
+            </div>
+            <div className="form-group">
+              <label className="form-label">卷子图片（1-3 张）</label>
+              <input type="file" accept="image/*" multiple onChange={(e) => setDeletionFiles(Array.from(e.target.files).slice(0, 3))} />
+              {deletionFiles.length > 0 && <div className="anon-hint">已选择 {deletionFiles.length} 张图片</div>}
+            </div>
+            <div className="form-group">
+              <label className="form-label">补充说明（可选）</label>
+              <textarea className="form-textarea" value={deletionNote} onChange={(e) => setDeletionNote(e.target.value)} placeholder="可填写注销原因" />
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowDeletion(false)}>取消</button>
+              <button type="button" className="btn btn-danger" style={{ flex: 1 }} disabled={submitBusy} onClick={submitDeletion}>
+                {submitBusy ? '提交中...' : '提交申请'}
+              </button>
+            </div>
+          </div>
+        </div></Portal>
+      )}
+
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
+    </div>
+  );
+}

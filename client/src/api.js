@@ -1,0 +1,489 @@
+import { clearQueryCache, invalidateQueries } from './queryCache.js';
+
+const BASE = import.meta.env.VITE_API_BASE || '/api';
+const DEFAULT_TIMEOUT = 30000;
+
+function getToken() {
+  return localStorage.getItem('token');
+}
+
+function invalidateForMutation(url) {
+  const path = url.split('?')[0];
+  if (/\/admin\/users\/[^/]+\/uid$/.test(path)) { clearQueryCache(); return; }
+  if (path.startsWith('/posts') || path.startsWith('/comments/') || path.startsWith('/admin/posts')) {
+    invalidateQueries('posts');
+    invalidateQueries('post:');
+  }
+  if (path === '/auth/profile' || /\/admin\/users\/[^/]+\/(profile|username|tags)$/.test(path)) {
+    invalidateQueries('profile');
+    invalidateQueries('profile-follows:');
+    invalidateQueries('posts');
+    invalidateQueries('post:');
+  }
+  if (path.startsWith('/admin/categories')) {
+    invalidateQueries('categories');
+    invalidateQueries('posts');
+    invalidateQueries('post:');
+  }
+  if (/\/users\/[^/]+\/follow$/.test(path) || path.startsWith('/blocks/')) {
+    invalidateQueries('profile');
+    invalidateQueries('profile-follows:');
+  }
+  if (path.startsWith('/friends') || path.startsWith('/intimacy')) {
+    invalidateQueries('profile');
+    invalidateQueries('profile-follows:');
+    invalidateQueries('intimacy');
+    invalidateQueries('friends');
+  }
+}
+
+async function request(url, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  // 真实请求始终绕过 HTTP 缓存；公开内容由应用层 SWR 缓存负责即时展示。
+  const method = (options.method || 'GET').toUpperCase();
+  const { timeout = DEFAULT_TIMEOUT, ...fetchOptions } = options;
+  // 超时控制：避免 Worker 冷启动 / 弱网时请求挂死导致界面卡死
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  let res;
+  try {
+    res = await fetch(BASE + url, { ...fetchOptions, headers, cache: 'no-store', signal: controller.signal });
+  } catch (e) {
+    clearTimeout(timer);
+    const err = new Error(e.name === 'AbortError' ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试');
+    err.status = 0;
+    throw err;
+  }
+  clearTimeout(timer);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // 401 = token 确认失效，集中清除用户登录态（不影响管理员 token）
+    if (res.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user_info');
+      clearQueryCache();
+    }
+    const err = new Error(data.error || '请求失败');
+    err.status = res.status;
+    throw err;
+  }
+  if (method !== 'GET') invalidateForMutation(url);
+  return data;
+}
+
+export const api = {
+  // Auth
+  register: (email, password, nickname, username, geo) =>
+    request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        email, password, nickname, username,
+        agreement: true,
+        latitude: geo ? geo.latitude : null,
+        longitude: geo ? geo.longitude : null,
+      }),
+    }),
+  login: (email, password) =>
+    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  // 定位注册：仅注册使用，必须授权定位；必须设置用户名和密码，之后只能用用户名登录
+  registerLocation: ({ username, password, nickname, latitude, longitude }) =>
+    request('/auth/location-register', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, nickname, latitude, longitude }),
+    }),
+  // 身份证实名注册（无邮箱用户）：交叉校验通过后建号，只能用用户名登录
+  registerIdentity: (payload) =>
+    request('/auth/register/identity', { method: 'POST', body: JSON.stringify(payload) }),
+  // 已登录用户完成实名（与绑定邮箱二选一）
+  verifyIdentity: (payload) =>
+    request('/auth/identity', { method: 'POST', body: JSON.stringify(payload) }),
+  // 老邮箱用户迁移：登录后强制设置新密码，后端在 Supabase Auth 建号并关联
+  migratePassword: (newPassword) =>
+    request('/auth/migrate-password', { method: 'POST', body: JSON.stringify({ new_password: newPassword }) }),
+  me: () => request('/auth/me'),
+  bindEmail: (email) =>
+    request('/auth/bound-email', { method: 'POST', body: JSON.stringify({ email }) }),
+  deleteAccount: () => request('/auth/account', { method: 'DELETE' }),
+  requestAccountDeletion: (files, note = '') => {
+    const fd = new FormData();
+    fd.append('note', note);
+    for (const f of files) fd.append('images', f);
+    return fetch(BASE + '/auth/account/request', {
+      method: 'POST',
+      body: fd,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '提交失败'); return d; });
+  },
+  getMyDeletionRequests: () => request('/auth/account/request'),
+  updateProfile: (data) =>
+    request('/auth/profile', { method: 'PUT', body: JSON.stringify(data) }),
+  getUser: (id) => request(`/users/${id}`),
+  getNearbyUsers: () => request('/users/nearby'),
+  saveMyLocation: (latitude, longitude) => request('/location/record', { method: 'POST', body: JSON.stringify({ latitude, longitude }) }),
+  setNearbyVisibility: (enabled) => request('/location/visibility', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  getUserFollows: (id) => request(`/users/${id}/follows`),
+  getProfileInteractions: (uid) => request(`/profile/interactions/${uid}`),
+  searchUsers: (q) => request(`/users/search?q=${encodeURIComponent(q)}`),
+  followUser: (id) => request(`/users/${id}/follow`, { method: 'POST' }),
+
+  // Categories（板块由超级管理员动态管理）
+  getCategories: () => request('/categories'),
+
+  // Posts
+  getPosts: (params = {}) => {
+    const q = new URLSearchParams(params).toString();
+    return request(`/posts?${q}`);
+  },
+  getHotPosts: () => request('/posts/hot'),
+  getPinnedPosts: () => request('/posts/pinned'),
+  getPost: (id) => request(`/posts/${id}`),
+  getMyPosts: () => request('/my/posts'),
+  createPost: (formData) =>
+    fetch(BASE + '/posts', {
+      method: 'POST',
+      body: formData,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }).then(async (r) => {
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '发布失败');
+      invalidateForMutation('/posts');
+      return d;
+    }),
+  deletePost: (id) => request(`/posts/${id}`, { method: 'DELETE' }),
+  likePost: (id) => request(`/posts/${id}/like`, { method: 'POST' }),
+  favoritePost: (id) => request(`/posts/${id}/favorite`, { method: 'POST' }),
+  getFavorites: () => request('/favorites'),
+  signupActivity: (id, files = []) => request(`/posts/${id}/signup`, { method: 'POST', body: JSON.stringify({ files }) }),
+  cancelSignupActivity: (id) => request(`/posts/${id}/signup`, { method: 'DELETE' }),
+
+  // Comments
+  addComment: (id, content, parentId, media = []) =>
+    request(`/posts/${id}/comments`, { method: 'POST', body: JSON.stringify({ content, parentId, media }) }),
+  likeComment: (id) => request(`/comments/${id}/like`, { method: 'POST' }),
+  deleteComment: (id) => request(`/comments/${id}`, { method: 'DELETE' }),
+  adminDeleteComment: (id) =>
+    request(`/comments/${id}`, { method: 'DELETE', headers: { 'x-admin-token': localStorage.getItem('admin_token') } }),
+
+  // Reports
+  report: (postId, commentId, reason) =>
+    request('/reports', { method: 'POST', body: JSON.stringify({ postId, commentId, reason }) }),
+  reportUser: (reportedUid, reason) =>
+    request('/reports', { method: 'POST', body: JSON.stringify({ reportedUid, reason }) }),
+
+  // Blocks
+  getBlocks: () => request('/blocks'),
+  blockUser: (uid) => request(`/blocks/${uid}`, { method: 'POST' }),
+
+  // Notifications
+  getNotifications: () => request('/notifications'),
+  getUnreadCount: () => request('/notifications/unread'),
+  markAllRead: () => request('/notifications/read', { method: 'POST' }),
+
+  // Friends
+  getFriends: () => request('/friends'),
+  getFriendRequests: () => request('/friends/requests'),
+  requestFriend: (uid) => request(`/friends/request/${uid}`, { method: 'POST' }),
+  acceptFriend: (uid) => request(`/friends/accept/${uid}`, { method: 'POST' }),
+  removeFriend: (uid) => request(`/friends/${uid}`, { method: 'DELETE' }),
+
+  // Intimacy（好友之间的亲密关系绑定）
+  getIntimacy: () => request('/intimacy'),
+  getIntimacyRequests: () => request('/intimacy/requests'),
+  getIntimacyOptions: () => request('/intimacy/options'),
+  requestIntimacy: (uid, relationType) =>
+    request(`/intimacy/request/${uid}`, { method: 'POST', body: JSON.stringify({ relationType }) }),
+  acceptIntimacy: (uid) => request(`/intimacy/accept/${uid}`, { method: 'POST' }),
+  rejectIntimacy: (uid) => request(`/intimacy/reject/${uid}`, { method: 'POST' }),
+  removeIntimacy: () => request('/intimacy', { method: 'DELETE' }),
+
+  // Messages
+  getConversations: () => request('/messages/conversations'),
+  getConversation: (uid) => request(`/messages/${uid}`),
+  sendMessage: (to, content, media = [], share = null, quoteId = null) =>
+    request('/messages', {
+      method: 'POST',
+      body: JSON.stringify({
+        to, content, media,
+        shareType: share ? share.type : null,
+        shareId: share ? share.id : null,
+        quoteId,
+      }),
+    }),
+  recallMessage: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
+  markMessageRead: (uid) => request(`/messages/read/${uid}`, { method: 'POST' }),
+
+  // Upload（图片 / 视频 / 语音 / GIF）
+  uploadMedia: (files) => {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f);
+    return fetch(BASE + '/upload/media', {
+      method: 'POST',
+      body: fd,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
+  },
+  uploadAvatar: (file) => {
+    const fd = new FormData();
+    fd.append('avatar', file);
+    return fetch(BASE + '/upload/avatar', {
+      method: 'POST',
+      body: fd,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }).then(async (r) => {
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      invalidateForMutation('/auth/profile');
+      return d;
+    });
+  },
+
+  // Stickers（自定义 GIF 表情包）
+  getStickers: () => request('/stickers'),
+  addSticker: (url, name = '') =>
+    request('/stickers', { method: 'POST', body: JSON.stringify({ url, name }) }),
+  deleteSticker: (id) => request(`/stickers/${id}`, { method: 'DELETE' }),
+
+  // 表情包库（投稿 / 定价 / 保存 / 审核）
+  getStickerMarket: () => request('/sticker-market'),
+  searchStickerMarket: (q) => request(`/sticker-market/search?q=${encodeURIComponent(q)}`),
+  getMyStickerPacks: () => request('/sticker-market/mine'),
+  getStickerPack: (id) => request(`/sticker-market/${id}`),
+  createStickerPack: (name, price, items = [], stickerIds = []) =>
+    request('/sticker-market', { method: 'POST', body: JSON.stringify({ name, price, items, stickerIds }) }),
+  saveStickerByCode: (code) =>
+    request('/stickers/save', { method: 'POST', body: JSON.stringify({ code }) }),
+  deleteStickerPack: (id) => request(`/sticker-market/${id}`, { method: 'DELETE' }),
+  downloadStickerPack: (id, payPassword = '') =>
+    request(`/sticker-market/${id}/download`, { method: 'POST', body: JSON.stringify({ payPassword }) }),
+  adminGetStickerPacks: (status = 'pending') =>
+    request(`/admin/sticker-packs?status=${status}`, { headers: adminHeaders() }),
+  adminReviewStickerPack: (id, status, note = '') =>
+    request(`/admin/sticker-packs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, note }),
+      headers: adminHeaders(),
+    }),
+
+  // Coins（校园币）
+  getTheme: () => request('/theme'),
+  purchaseTheme: (mode, color) => request('/theme/purchase', { method: 'POST', body: JSON.stringify({ mode, color }) }),
+  getCoins: () => request('/coins'),
+  getReferrals: () => request('/referrals'),
+  claimReferral: (inviteCode) => request('/referrals/claim', { method: 'POST', body: JSON.stringify({ inviteCode }) }),
+  transferCoins: (to, amount, note = '', payPassword = '') =>
+    request('/coins/transfer', {
+      method: 'POST',
+      body: JSON.stringify({ to, amount, note, payPassword }),
+    }),
+  // 支付密码（支出前校验）
+  getPayPasswordStatus: () => request('/pay-password'),
+  setPayPassword: (password, oldPassword = '') =>
+    request('/pay-password', { method: 'POST', body: JSON.stringify({ password, oldPassword }) }),
+  // 校园币提现（200 校园币 = 1 元）
+  withdrawCoins: (amount, account, realName, payPassword) =>
+    request('/coins/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ amount, account, realName, payPassword }),
+    }),
+  getWithdrawals: () => request('/coins/withdrawals'),
+  adminGetWithdrawals: (status = 'pending') =>
+    request(`/admin/withdrawals?status=${status}`, { headers: adminHeaders() }),
+  adminUpdateWithdrawal: (id, status, note = '') =>
+    request(`/admin/withdrawals/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, note }),
+      headers: adminHeaders(),
+    }),
+  adminAdjustCoins: (uid, amount, reason) =>
+    request(`/admin/users/${uid}/coins`, { method: 'POST', body: JSON.stringify({ amount, reason }), headers: adminHeaders() }),
+  getAdminCoinStats: () => request('/admin/coins/stats', { headers: adminHeaders() }),
+
+  // Groups（群聊）
+  getGroups: () => request('/groups'),
+  searchGroups: (q) => request(`/groups/search?q=${encodeURIComponent(q)}`),
+  createGroup: (name, memberUids = [], avatar = '') =>
+    request('/groups', { method: 'POST', body: JSON.stringify({ name, memberUids, avatar }) }),
+  getGroup: (id) => request(`/groups/${id}`),
+  joinGroup: (id) => request(`/groups/${id}/join`, { method: 'POST' }),
+  leaveGroup: (id) => request(`/groups/${id}/leave`, { method: 'POST' }),
+  inviteGroupMembers: (id, memberUids) =>
+    request(`/groups/${id}/invite`, { method: 'POST', body: JSON.stringify({ memberUids }) }),
+  kickGroupMember: (id, uid) =>
+    request(`/groups/${id}/members/${encodeURIComponent(uid)}`, { method: 'DELETE' }),
+  dissolveGroup: (id) => request(`/groups/${id}`, { method: 'DELETE' }),
+  updateGroupSettings: (id, settings) =>
+    request(`/groups/${id}/settings`, { method: 'PUT', body: JSON.stringify(settings) }),
+  updateGroupAvatar: (id, avatar) =>
+    request(`/groups/${id}/avatar`, { method: 'PUT', body: JSON.stringify({ avatar }) }),
+  getGroupJoinRequests: (id) => request(`/groups/${id}/join-requests`),
+  handleGroupJoinRequest: (id, uid, action) =>
+    request(`/groups/${id}/join-requests/${encodeURIComponent(uid)}`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    }),
+  getGroupMessages: (id) => request(`/groups/${id}/messages`),
+  sendGroupMessage: (id, content, media = [], share = null, quoteId = null) =>
+    request(`/groups/${id}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({
+        content, media,
+        shareType: share ? share.type : null,
+        shareId: share ? share.id : null,
+        quoteId,
+      }),
+    }),
+  recallGroupMessage: (groupId, msgId) =>
+    request(`/groups/${groupId}/messages/${msgId}`, { method: 'DELETE' }),
+  markGroupRead: (id) => request(`/groups/${id}/read`, { method: 'POST' }),
+  createRedPacket: (groupId, total, count, note = '', payPassword = '') =>
+    request(`/groups/${groupId}/redpacket`, {
+      method: 'POST',
+      body: JSON.stringify({ total, count, note, payPassword }),
+    }),
+  claimRedPacket: (id) => request(`/redpackets/${id}/claim`, { method: 'POST' }),
+  getRedPackets: (groupId) => request(`/groups/${groupId}/redpackets`),
+  getVersion: () => request('/version'),
+
+  // Applications
+  submitApplication: (content, images) => {
+    const fd = new FormData();
+    fd.append('content', content);
+    for (const f of images) fd.append('images', f);
+    return fetch(BASE + '/applications', {
+      method: 'POST',
+      body: fd,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }).then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; });
+  },
+  getMyApplications: () => request('/applications'),
+  getAdminApplications: (status = 'all') =>
+    request(`/admin/applications?status=${status}`, { headers: adminHeaders() }),
+  updateApplication: (id, data) =>
+    request(`/admin/applications/${id}`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
+  adminUpdateUserProfile: (uid, data) =>
+    request(`/admin/users/${uid}/profile`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
+
+  // Admin
+  adminLogin: (password) => {
+    localStorage.setItem('admin_token', password);
+    return true;
+  },
+  isAdmin: () => !!localStorage.getItem('admin_token'),
+  adminLogout: () => {
+    localStorage.removeItem('admin_token');
+    sessionStorage.removeItem('admin_role');
+  },
+  adminWhoami: () => request('/admin/whoami', { headers: adminHeaders() }),
+  getAdminPosts: (status = 'all', page = 1, pageSize = 50) =>
+    request(`/admin/posts?status=${status}&page=${page}&pageSize=${pageSize}`, { headers: adminHeaders() }),
+  getPostAdmin: (id) => request(`/admin/posts/${id}`, { headers: adminHeaders() }),
+  updatePostStatus: (id, status, note = '') =>
+    request(`/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify({ status, note }), headers: adminHeaders() }),
+  setPostCategory: (id, category) =>
+    request(`/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify({ category }), headers: adminHeaders() }),
+  setPostHot: (id, isHot) =>
+    request(`/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify({ is_hot: isHot }), headers: adminHeaders() }),
+  setPostPin: (id, isPinned) =>
+    request(`/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify({ is_pinned: isPinned }), headers: adminHeaders() }),
+  adminDeletePost: (id, reason = '', penaltyPoints = 0) =>
+    fetch(BASE + `/admin/posts/${id}`, {
+      method: 'DELETE',
+      headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason, penalty_points: penaltyPoints }),
+    }).then(async (r) => {
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '删除失败');
+      invalidateForMutation(`/admin/posts/${id}`);
+      return d;
+    }),
+  getAdminStats: () => request('/admin/stats', { headers: adminHeaders() }),
+  getReports: (status = 'pending') =>
+    request(`/admin/reports?status=${status}`, { headers: adminHeaders() }),
+  updateReport: (id, status, note = '') =>
+    request(`/admin/reports/${id}`, { method: 'PUT', body: JSON.stringify({ status, note }), headers: adminHeaders() }),
+  getUsers: () => request('/admin/users', { headers: adminHeaders() }),
+  getIdentityList: () => request('/admin/identity', { headers: adminHeaders() }),
+  getUserDetail: (uid) => request(`/admin/users/${uid}/detail`, { headers: adminHeaders() }),
+  getUserProfileHistory: (uid) => request(`/admin/users/${uid}/profile-history`, { headers: adminHeaders() }),
+  restoreReputation: (uid, reputation = 100, reason = '') =>
+    request(`/admin/users/${uid}/reputation`, { method: 'POST', body: JSON.stringify({ reputation, reason }), headers: adminHeaders() }),
+  updateUserRole: (id, role, reason = '') =>
+    request(`/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ role, reason }), headers: adminHeaders() }),
+  deleteUser: (id, reason = '') =>
+    request(`/admin/users/${id}`, { method: 'DELETE', body: JSON.stringify({ reason }), headers: adminHeaders() }),
+  adminBans: () => request('/admin/bans', { headers: adminHeaders() }),
+  adminBanUser: (uid, reason) =>
+    request(`/admin/users/${uid}/ban`, { method: 'POST', body: JSON.stringify({ reason }), headers: adminHeaders() }),
+  adminUnbanUser: (uid, reason = '') =>
+    request(`/admin/users/${uid}/unban`, { method: 'POST', body: JSON.stringify({ reason }), headers: adminHeaders() }),
+  adminAlerts: () => request('/admin/alerts', { headers: adminHeaders() }),
+  adminReadAlerts: () => request('/admin/alerts/read', { method: 'POST', headers: adminHeaders() }),
+  adminConversations: (uid) => request(`/admin/conversations/${uid}`, { headers: adminHeaders() }),
+  adminMessages: (uid, peerUid) => request(`/admin/messages/${uid}/${peerUid}`, { headers: adminHeaders() }),
+  createAdminActivity: (data) => request('/admin/activities', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  getActivitySignups: (id) => request(`/admin/activities/${id}/signups`, { headers: adminHeaders() }),
+  getWeeklyCheckin: () => request('/checkins/weekly'),
+  weeklyCheckin: () => request('/checkins/weekly', { method: 'POST' }),
+  makeupWeeklyCheckin: (payPassword) => request('/checkins/weekly/makeup', { method: 'POST', body: JSON.stringify({ payPassword }) }),
+  adminGetGroups: (q = '') => request(`/admin/groups${q ? `?q=${encodeURIComponent(q)}` : ''}`, { headers: adminHeaders() }),
+  adminGetGroup: (id) => request(`/admin/groups/${id}`, { headers: adminHeaders() }),
+  adminUpdateGroup: (id, data) =>
+    request(`/admin/groups/${id}`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
+  getAnnouncements: () => request('/announcements'),
+  dismissAnnouncement: (id) => request(`/announcements/${id}/dismiss`, { method: 'POST' }),
+  getAdminAnnouncements: () => request('/admin/announcements', { headers: adminHeaders() }),
+  createAnnouncement: (data) => request('/admin/announcements', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  toggleAnnouncement: (id, active) => request(`/admin/announcements/${id}`, { method: 'PUT', body: JSON.stringify({ active }), headers: adminHeaders() }),
+  deleteAnnouncement: (id) => request(`/admin/announcements/${id}`, { method: 'DELETE', headers: adminHeaders() }),
+  getModerationSettings: () => request('/admin/moderation-settings', { headers: adminHeaders() }),
+  saveModerationSettings: (data) => request('/admin/moderation-settings', { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
+  notifyUsers: (payload) => request('/admin/notify', { method: 'POST', body: JSON.stringify(payload), headers: adminHeaders() }),
+  uploadAdminImage: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: adminHeaders() })
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
+  },
+
+  // 板块管理
+  getAdminCategories: () => request('/admin/categories', { headers: adminHeaders() }),
+  createCategory: (data) =>
+    request('/admin/categories', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  updateCategory: (id, data) =>
+    request(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
+  deleteCategory: (id) =>
+    request(`/admin/categories/${id}`, { method: 'DELETE', headers: adminHeaders() }),
+
+  // 操作记录 / 注销审批 / 帖子访问数据 / 用户名 / 标签
+  getAdminLogs: (limit = 200) => request(`/admin/logs?limit=${limit}`, { headers: adminHeaders() }),
+  getDeletionRequests: (status = 'pending') =>
+    request(`/admin/deletion-requests?status=${status}`, { headers: adminHeaders() }),
+  updateDeletionRequest: (id, status, admin_note = '') =>
+    request(`/admin/deletion-requests/${id}`, { method: 'PUT', body: JSON.stringify({ status, admin_note }), headers: adminHeaders() }),
+  getPostAnalytics: (id) => request(`/admin/posts/${id}/analytics`, { headers: adminHeaders() }),
+  updateUid: (uid, newUid, reason = '') =>
+    request(`/admin/users/${uid}/uid`, { method: 'PUT', body: JSON.stringify({ newUid, reason }), headers: adminHeaders() }),
+  updateUsername: (uid, username, reason = '') =>
+    request(`/admin/users/${uid}/username`, { method: 'PUT', body: JSON.stringify({ username, reason }), headers: adminHeaders() }),
+  updateUserTags: (uid, custom_tag, tag_color, reason = '') =>
+    request(`/admin/users/${uid}/tags`, { method: 'PUT', body: JSON.stringify({ custom_tag, tag_color, reason }), headers: adminHeaders() }),
+};
+
+function adminHeaders() {
+  return { 'x-admin-token': localStorage.getItem('admin_token') };
+}
+
+export const CATEGORIES = [
+  { name: '表白墙', icon: '💕' },
+  { name: '失物招领', icon: '🔍' },
+  { name: '二手交易', icon: '🛒' },
+  { name: '吐槽', icon: '💬' },
+  { name: '问答', icon: '❓' },
+  { name: '求助', icon: '🆘' },
+  { name: '活动', icon: '🎉', is_activity: true },
+  { name: '其他', icon: '📝' },
+];
+
+export const EMOJIS = ['😀','😁','😂','🤣','😃','😄','😅','😆','😉','😊','😋','😎','😍','😘','🥰','😗','🤔','😐','😑','😶','🙄','😏','😣','😥','😮','🤐','😯','😪','😫','🥱','😴','😌','😛','😜','🤪','😝','🤗','🤭','🤫','🤔','😬','🙃','😉','👍','👎','👏','🙏','💪','❤️','💔','💕','💖','✨','🔥','🎉','🎊','💯','⭐','🌟','💫','🌈','☀️','🌙','💧','🍀','🎁','📱','💻','📚','✏️','🎓','🏫','🍜','🍔','🍕','☕','🍺','🎮','🎵','🎬','📷','🏠','🚗','✈️','🏠'];

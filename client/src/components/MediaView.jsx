@@ -1,0 +1,287 @@
+import React, { useEffect, useRef, useState } from 'react';
+import Portal from './Portal.jsx';
+
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
+
+// 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
+export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick }) {
+  const [previewIndex, setPreviewIndex] = useState(null);
+  const [liveItem, setLiveItem] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [videoPreview, setVideoPreview] = useState(null);
+  const gesture = useRef(null);
+  const items = (media && media.length)
+    ? media
+    : (images || []).map((url) => ({ type: 'image', url }));
+  const imageItems = items.filter((m) => !['video', 'audio', 'file', 'sticker'].includes(m.type));
+  const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
+  const stickerItems = items.filter((m) => m.type === 'sticker');
+  const stackedImages = stacked && !small && !fullImage;
+  const canBrowse = stacked && !small && imageItems.length > 1;
+
+  useEffect(() => {
+    if (previewIndex !== null && previewIndex >= imageItems.length) setPreviewIndex(null);
+  }, [previewIndex, imageItems.length]);
+
+  useEffect(() => {
+    if (previewIndex === null && !videoPreview) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') { setPreviewIndex(null); setVideoPreview(null); }
+      if (!canBrowse) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const direction = e.key === 'ArrowLeft' ? -1 : 1;
+        setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewIndex, videoPreview, canBrowse, imageItems.length]);
+
+  
+
+  const saveMedia = (e, url, type) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!url) return;
+    // 通过同源 API 代理下载，避免 Supabase 跨域 CORS 阻止 Blob 下载；响应带 attachment。
+    const a = document.createElement('a');
+    a.href = downloadUrl(url);
+    a.download = `pengshan-${Date.now()}.${type === 'video' ? 'mp4' : 'jpg'}`;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const renderImage = (m, imageIndex) => (
+    <a
+      key={`${m.url}-${imageIndex}`}
+      href={m.url}
+      className="media-image-link"
+      style={stackedImages ? {
+        '--media-offset': Math.min(imageIndex, 4) * 6,
+        zIndex: imageItems.length - imageIndex,
+      } : undefined}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (m.type === 'live' && m.video) { setLiveItem(m); return; }
+        if (onImageClick) onImageClick(m, imageIndex);
+        else setPreviewIndex(imageIndex);
+      }}
+    >
+      <img src={m.url} alt={`帖子图片 ${imageIndex + 1}`} loading="lazy" />
+      {m.type === 'live' && <span className="media-live-badge">实况</span>}
+      {(!stackedImages || imageIndex === 0) && (
+        <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'image')}>⬇ 保存</button>
+      )}
+    </a>
+  );
+
+  const renderOther = (m, i) => {
+    if (m.type === 'file') {
+      return (
+        <a
+          key={`${m.url}-${i}`}
+          className="media-file"
+          href={m.url}
+          download={m.name || '文件'}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="media-file-icon">📎</span>
+          <span className="media-file-name">{m.name || '文件'}</span>
+          <span className="media-file-go">下载</span>
+        </a>
+      );
+    }
+    if (m.type === 'video') {
+      return (
+        <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
+          <video src={m.url} controls preload="metadata" playsInline className="media-video" />
+          <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : setVideoPreview(m)}>⛶ 查看帖子 / 放大播放</button>
+          <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video')}>⬇ 保存</button>
+        </div>
+      );
+    }
+    return (
+      <div key={`${m.url}-${i}`} className="media-audio" onClick={(e) => e.stopPropagation()}>
+        <span className="media-audio-icon">🎙️</span>
+        <audio src={m.url} controls preload="metadata" />
+      </div>
+    );
+  };
+
+  const stepImage = (e, direction) => {
+    e.stopPropagation();
+    setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+  };
+  const currentImage = previewIndex === null ? null : imageItems[previewIndex];
+  useEffect(() => {
+    applyView(1, { x: 0, y: 0 });
+    pointers.current.clear();
+    gesture.current = null;
+  }, [previewIndex]);
+  // 使用 Pointer Events 统一处理触屏和鼠标，避免旧 touch 事件在 Android WebView 中失效。
+  const pointers = useRef(new Map());
+  const viewRef = useRef({ zoom: 1, pan: { x: 0, y: 0 } });
+  const distanceOf = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const applyView = (nextZoom, nextPan) => {
+    const z = Math.max(1, Math.min(5, nextZoom));
+    const p = z === 1 ? { x: 0, y: 0 } : nextPan;
+    viewRef.current = { zoom: z, pan: p };
+    setZoom(z);
+    setPan(p);
+  };
+  const handlePointerDown = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const pts = [...pointers.current.values()];
+      gesture.current = { mode: 'pinch', distance: distanceOf(pts[0], pts[1]), zoom: viewRef.current.zoom, pan: { ...viewRef.current.pan } };
+    } else {
+      gesture.current = { mode: 'pan', x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, pan: { ...viewRef.current.pan } };
+    }
+  };
+  const handlePointerMove = (e) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = [...pointers.current.values()];
+    if (pts.length >= 2) {
+      if (gesture.current?.mode !== 'pinch') {
+        gesture.current = { mode: 'pinch', distance: distanceOf(pts[0], pts[1]), zoom: viewRef.current.zoom, pan: { ...viewRef.current.pan } };
+        return;
+      }
+      const g = gesture.current;
+      const next = g.zoom * distanceOf(pts[0], pts[1]) / Math.max(1, g.distance);
+      applyView(next, g.pan);
+    } else if (pts.length === 1 && gesture.current?.mode === 'pan' && viewRef.current.zoom > 1) {
+      const g = gesture.current;
+      applyView(viewRef.current.zoom, { x: g.pan.x + e.clientX - g.x, y: g.pan.y + e.clientY - g.y });
+    }
+  };
+  const handlePointerUp = (e) => {
+    const finished = gesture.current;
+    pointers.current.delete(e.pointerId);
+    const remaining = [...pointers.current.values()];
+    if (remaining.length === 1) {
+      const p = remaining[0];
+      gesture.current = { mode: 'pan', x: p.x, y: p.y, startX: p.x, startY: p.y, pan: { ...viewRef.current.pan } };
+      return;
+    }
+    if (remaining.length === 0 && finished?.mode === 'pan' && viewRef.current.zoom <= 1.02 && canBrowse) {
+      const dx = e.clientX - finished.startX;
+      const dy = e.clientY - finished.startY;
+      if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        setPreviewIndex((current) => (current + (dx < 0 ? 1 : -1) + imageItems.length) % imageItems.length);
+      }
+    }
+    gesture.current = null;
+  };
+  const handleWheel = (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+    applyView(viewRef.current.zoom * factor, viewRef.current.pan);
+  };
+  const resetImageView = () => applyView(1, { x: 0, y: 0 });
+
+  if (!items.length) return null;
+
+  return (
+    <>
+      <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''} ${fullImage ? 'media-full-image' : ''} ${compactGrid ? 'media-compact-grid' : ''} ${verticalList ? 'media-vertical-list' : ''}`}>
+        {stickerItems.length > 0 && (
+          <div className="media-stickers">
+            {stickerItems.map((m, i) => (
+              <img
+                key={`${m.url}-s${i}`}
+                src={m.url}
+                alt="表情包"
+                className={`media-sticker ${small ? 'small' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+              />
+            ))}
+          </div>
+        )}
+        {stackedImages ? (
+          <>
+            {imageItems.length > 0 && (
+              <div className="media-stack" data-count={imageItems.length}>
+                {imageItems.map(renderImage)}
+                {imageItems.length > 1 && <span className="media-stack-count">{imageItems.length} 张</span>}
+              </div>
+            )}
+            {otherItems.map(renderOther)}
+          </>
+        ) : items.filter((m) => m.type !== 'sticker').map((m, i) => (
+          (m.type === 'video' || m.type === 'audio' || m.type === 'file')
+            ? renderOther(m, i)
+            : renderImage(m, imageItems.indexOf(m))
+        ))}
+      </div>
+      {currentImage && (
+        <Portal><div
+          className="image-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片预览"
+          onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
+        >
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onWheel={handleWheel} onDoubleClick={() => { if (viewRef.current.zoom > 1) resetImageView(); else applyView(2.5, { x: 0, y: 0 }); }}>
+            <img draggable="false" key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
+          </div>
+          {canBrowse && (
+            <>
+              <button type="button" className="image-modal-nav image-modal-prev" aria-label="上一张图片" onClick={(e) => stepImage(e, -1)}>‹</button>
+              <button type="button" className="image-modal-nav image-modal-next" aria-label="下一张图片" onClick={(e) => stepImage(e, 1)}>›</button>
+              <span className="image-modal-counter">{previewIndex + 1} / {imageItems.length}</span>
+            </>
+          )}
+          <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
+          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
+        </div></Portal>
+      )}
+      {videoPreview && (
+        <Portal><div className="video-modal" role="dialog" aria-modal="true" aria-label="视频播放" onClick={() => setVideoPreview(null)}>
+          <video src={videoPreview.url} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} />
+          <button type="button" className="image-modal-close" aria-label="关闭视频" onClick={(e) => { e.stopPropagation(); setVideoPreview(null); }}>×</button>
+        </div></Portal>
+      )}
+      {liveItem?.type === 'save-preview' && (
+        <Portal><div className="image-modal" role="dialog" aria-modal="true" onClick={() => setLiveItem(null)}>
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()}>
+            <img src={liveItem.url} alt="待保存图片" style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
+            <p style={{ color: '#fff', textAlign: 'center', fontSize: 13 }}>长按图片，在系统菜单中选择“保存图片”</p>
+          </div>
+          <button type="button" className="image-modal-close" onClick={() => setLiveItem(null)}>×</button>
+        </div></Portal>
+      )}
+      {liveItem?.type === 'live' && (
+        <Portal><div
+          className="live-player"
+          role="dialog"
+          aria-modal="true"
+          aria-label="实况播放"
+          onClick={(e) => { e.stopPropagation(); setLiveItem(null); }}
+        >
+          <video
+            src={liveItem.video}
+            autoPlay
+            controls
+            playsInline
+            onClick={(e) => e.stopPropagation()}
+            onEnded={() => setLiveItem(null)}
+          />
+          <button type="button" className="live-player-close" aria-label="关闭实况" onClick={(e) => { e.stopPropagation(); setLiveItem(null); }}>×</button>
+        </div></Portal>
+      )}
+    </>
+  );
+}
