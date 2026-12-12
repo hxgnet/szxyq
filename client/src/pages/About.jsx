@@ -32,7 +32,7 @@ export default function About() {
           <span className="about-download-icon">🌐</span>
           <span className="about-download-text">
             <strong>网页版地址</strong>
-            <small>https://psxyq.pages.dev</small>
+            <small>https://szxyq.pages.dev</small>
           </span>
           <span className="about-download-arrow">›</span>
         </a>
@@ -80,7 +80,7 @@ export default function About() {
               <li><strong>多媒体发布</strong>：支持图片、视频、语音和伪实况，发帖数量不设上限。</li>
               <li><strong>匿名表达</strong>：可选择匿名发布，管理员仍可核查真实身份，保障社区安全。</li>
               <li><strong>私信与群聊</strong>：支持文字、图片、视频、文件和语音，也可发送表情包与红包。</li>
-              <li><strong>校园币与表情包库</strong>：完成互动可获得鹏币；表情包库支持用户投稿、定价上架，其他同学可用鹏币下载。</li>
+              <li><strong>校园币与表情包库</strong>：完成互动可获得校园币；表情包库支持用户投稿、定价上架，其他同学可用校园币下载。</li>
               <li><strong>内容审核</strong>：帖子、投稿均需审核，违规内容会被处理，共同维护干净的校园环境。</li>
             </ul>
           </div>
@@ -123,13 +123,6 @@ export default function About() {
             </span>
             <span className="about-contact-arrow">›</span>
           </a>
-          <div className="about-contact-row">
-            <span className="about-contact-icon">📰</span>
-            <span className="about-contact-main">
-              <strong>服务号「虎孝服务」</strong>
-              <small>hx_Gnet</small>
-            </span>
-          </div>
           <div className="about-contact-row">
             <span className="about-contact-icon">🛠️</span>
             <span className="about-contact-main">
