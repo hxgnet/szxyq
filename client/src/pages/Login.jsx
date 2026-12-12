@@ -6,6 +6,12 @@ import IdentityForm from '../components/IdentityForm.jsx';
 import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
 import AgreementModal from '../components/AgreementModal.jsx';
 
+function getSafeRedirect() {
+  const target = new URLSearchParams(window.location.search).get('redirect');
+  // 只允许站内绝对路径，拒绝 //example.com 等外部跳转。
+  return target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
+}
+
 export default function Login() {
   const [mode, setMode] = useState('login');
   const [regMode, setRegMode] = useState('email'); // 注册子模式：邮箱 / 实名 / 定位
@@ -42,8 +48,7 @@ export default function Login() {
         username: u, password, nickname: nickname.trim(),
         latitude: geo.latitude, longitude: geo.longitude,
       });
-      const redirect = new URLSearchParams(window.location.search).get('redirect');
-      navigate(redirect && redirect.startsWith('/') ? redirect : '/');
+      navigate(getSafeRedirect());
     } catch (err) {
       if (err && (err.code === 1 || err.code === 2 || err.code === 3)) {
         alert('定位注册必须授权并获取定位：请在系统设置中允许本应用获取位置后重试');
@@ -91,7 +96,7 @@ export default function Login() {
           return;
         }
       }
-      navigate('/');
+      navigate(getSafeRedirect());
     } catch (err) {
       alert(err.message);
     } finally {
