@@ -6,7 +6,7 @@ export default function About() {
   return (
     <div className="page about-page">
       <div className="container about-container">
-        <header className="section-page-heading"><span className="page-eyebrow">ABOUT · SHISHI NO.3</span><h1 className="page-title">关于三中校园墙</h1><p>了解校园、平台和三中校园墙的最新入口。</p></header>
+        <header className="section-page-heading"><span className="page-eyebrow">ABOUT · SHISHI NO.3</span><h1 className="page-title">关于三中校园墙</h1><p>了解石狮市第三中学、平台和三中校园墙的最新入口。</p></header>
 
         <a
           className="about-download"
@@ -32,16 +32,16 @@ export default function About() {
           <span className="about-download-icon">🌐</span>
           <span className="about-download-text">
             <strong>网页版地址</strong>
-            <small>https://szxyq.pages.dev</small>
+            <small>https://psxyq.pages.dev</small>
           </span>
           <span className="about-download-arrow">›</span>
         </a>
 
         <div className="about-facts">
           <div className="about-fact"><span>🏫</span><strong>石狮市第三中学</strong><small>校园记忆</small></div>
-          <div className="about-fact"><span>📍</span><strong>石狮市</strong><small>福建 · 石狮</small></div>
-          <div className="about-fact"><span>🌅</span><strong>青春校园</strong><small>记录日常</small></div>
-          <div className="about-fact"><span>💬</span><strong>校园墙</strong><small>分享与交流</small></div>
+          <div className="about-fact"><span>📍</span><strong>石狮市</strong><small>石狮市</small></div>
+          <div className="about-fact"><span>🌱</span><strong>青春校园</strong><small>成长与活力</small></div>
+          <div className="about-fact"><span>💬</span><strong>校园墙</strong><small>师生交流平台</small></div>
         </div>
 
         <div className="detail-card about-card">
@@ -51,15 +51,20 @@ export default function About() {
           <div className="footer-meta">石狮市第三中学 · 校园交流与分享平台</div>
 
           <div className="about-section">
-            <h3>学校简介</h3>
-            <p>石狮市第三中学坐落在石狮。晨光里的教学楼、课间的走廊、放学后的操场，拼成了同学们共同的校园记忆。</p>
-            <p>这里有伏案读书的安静，也有球场上的呐喊；有老师把一道题讲透的耐心，也有一群人把青春认真过好的模样。学校陪着你从懵懂走向笃定，也陪着你把每一个普通的日子，过成以后会想念的日子。</p>
+            <h3>学校概况</h3>
+            <p>石狮市第三中学是石狮市的一所中学。校园承载着同学们求知、成长与交流的日常，也见证着每一段独特的青春记忆。</p>
+            <p>课堂上的专注、课间的交流、操场上的奔跑与活动中的合作，共同构成了三中学子真实而鲜活的校园生活。</p>
           </div>
 
           <div className="about-section">
-            <h3>关于校园墙</h3>
-            <p>石狮三中校园墙，是这所学校里的一个公共角落。你可以在这里分享刚拍下的晚霞、吐槽一节很难的课、给不认识的同学加油，也可以在深夜说一句白天没敢说出口的话。</p>
-            <p>它记录的不是完美的人设，而是真实的、正在长大的我们。愿你在这里被看见，也愿你在多年后翻到这里时，还能想起当年的自己和身边的人。</p>
+            <h3>青春成长</h3>
+            <p>青春意味着保持好奇、勇于探索、尊重彼此，也愿意不断超越昨天的自己。校园文化由每一位师生共同书写：</p>
+            <ul className="about-list">
+              <li><strong>勤学善思</strong>：保持好奇心，认真学习，主动探索感兴趣的领域。</li>
+              <li><strong>积极向上</strong>：面对困难保持信心，以积极的态度迎接挑战。</li>
+              <li><strong>尊重包容</strong>：独立思考、真诚表达，也尊重不同的观点与选择。</li>
+              <li><strong>不断成长</strong>：关注自己的进步，在每天的积累中成为更好的自己。</li>
+            </ul>
           </div>
 
           <div className="about-section">
@@ -75,7 +80,7 @@ export default function About() {
               <li><strong>多媒体发布</strong>：支持图片、视频、语音和伪实况，发帖数量不设上限。</li>
               <li><strong>匿名表达</strong>：可选择匿名发布，管理员仍可核查真实身份，保障社区安全。</li>
               <li><strong>私信与群聊</strong>：支持文字、图片、视频、文件和语音，也可发送表情包与红包。</li>
-              <li><strong>校园币与表情包库</strong>：完成互动可获得校园币；表情包库支持用户投稿、定价上架，其他同学可用校园币下载。</li>
+              <li><strong>校园币与表情包库</strong>：完成互动可获得鹏币；表情包库支持用户投稿、定价上架，其他同学可用鹏币下载。</li>
               <li><strong>内容审核</strong>：帖子、投稿均需审核，违规内容会被处理，共同维护干净的校园环境。</li>
             </ul>
           </div>
@@ -118,6 +123,13 @@ export default function About() {
             </span>
             <span className="about-contact-arrow">›</span>
           </a>
+          <div className="about-contact-row">
+            <span className="about-contact-icon">📰</span>
+            <span className="about-contact-main">
+              <strong>服务号「虎孝服务」</strong>
+              <small>hx_Gnet</small>
+            </span>
+          </div>
           <div className="about-contact-row">
             <span className="about-contact-icon">🛠️</span>
             <span className="about-contact-main">
