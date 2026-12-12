@@ -5,10 +5,11 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 PG_POOL_MAX = "2"
+SUPABASE_URL = "https://ktlqapruhhnosrotzxay.supabase.co"
 
 [placement]
 mode = "smart"
 
 # Worker secrets (never commit values):
 # DATABASE_URL, JWT_SECRET, ADMIN_PASSWORD, SUPER_ADMIN_PASSWORD,
-# SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET
+# SUPABASE_SERVICE_KEY, SUPABASE_BUCKET
