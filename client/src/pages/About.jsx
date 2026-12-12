@@ -119,13 +119,6 @@ export default function About() {
             <span className="about-contact-arrow">›</span>
           </a>
           <div className="about-contact-row">
-            <span className="about-contact-icon">📰</span>
-            <span className="about-contact-main">
-              <strong>公众号「三中实验学校」</strong>
-              <small>PSXX202109</small>
-            </span>
-          </div>
-          <div className="about-contact-row">
             <span className="about-contact-icon">🛠️</span>
             <span className="about-contact-main">
               <strong>服务号「虎孝服务」</strong>
