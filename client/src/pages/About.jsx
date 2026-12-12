@@ -38,7 +38,7 @@ export default function About() {
         </a>
 
         <div className="about-facts">
-          <div className="about-fact"><span>🏫</span><strong>青春校园</strong><small>校园记忆</small></div>
+          <div className="about-fact"><span>🏫</span><strong>石狮市第三中学</strong><small>校园记忆</small></div>
           <div className="about-fact"><span>📍</span><strong>石狮市</strong><small>石狮市</small></div>
           <div className="about-fact"><span>🌱</span><strong>青春成长</strong><small>文化内核</small></div>
           <div className="about-fact"><span>💬</span><strong>校园墙</strong><small>师生交流平台</small></div>
@@ -52,13 +52,13 @@ export default function About() {
 
           <div className="about-section">
             <h3>学校概况</h3>
-            <p>石狮市第三中学位于石狮市，是一所青春校园实验学校。学校秉承“青春成长”，引导学子勤学善思、积极向上、尊重包容、不断成长，在青春岁月里向下扎根、向上生长。</p>
-            <p>从小学到初中，九年时光在这里连成一条完整的成长线。课堂上的专注、操场上的奔跑、舞台上的自信，共同构成了三中学子真实而鲜活的校园记忆。</p>
+            <p>石狮市第三中学是石狮市的一所中学。校园承载着同学们求知、成长与交流的日常，也见证着每一段独特的青春记忆。</p>
+            <p>课堂上的专注、课间的交流、操场上的奔跑与活动中的合作，共同构成了三中学子真实而鲜活的校园生活。</p>
           </div>
 
           <div className="about-section">
             <h3>青春成长</h3>
-            <p>“大鹏”取自《庄子·逍遥游》，寓意志存高远、展翅万里。学校将青春成长融入日常教育，希望每一位同学既能脚踏实地，也能仰望星空：</p>
+            <p>青春意味着保持好奇、勇于探索、尊重彼此，也愿意不断超越昨天的自己。校园文化由每一位师生共同书写：</p>
             <ul className="about-list">
               <li><strong>勤学善思</strong>：保持好奇心，认真学习，主动探索感兴趣的领域。</li>
               <li><strong>积极向上</strong>：面对困难保持信心，以积极的态度迎接挑战。</li>
@@ -123,13 +123,6 @@ export default function About() {
             </span>
             <span className="about-contact-arrow">›</span>
           </a>
-          <div className="about-contact-row">
-            <span className="about-contact-icon">📰</span>
-            <span className="about-contact-main">
-              <strong>公众号「鹏山实验学校」</strong>
-              <small>PSXX202109</small>
-            </span>
-          </div>
           <div className="about-contact-row">
             <span className="about-contact-icon">🛠️</span>
             <span className="about-contact-main">
