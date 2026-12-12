@@ -24,11 +24,26 @@ jobs:
         run: npm ci --prefix server
       - name: Deploy San Zhong API Worker
         run: npx --yes wrangler@4.156.0 deploy --config wrangler.toml --keep-vars
+      - name: Inject database and Supabase Auth secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          set -e
+          for name in DATABASE_URL SUPABASE_SERVICE_KEY; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
+              echo "$name injected into ssszxyq-api"
+            else
+              echo "::warning::GitHub Actions secret $name is not set; runtime diagnostics will remain degraded."
+            fi
+          done
       - name: Build frontend
         run: |
           npm ci --prefix client
           npm run build --prefix client
-      - name: Deploy Pages to szxyq
+      - name: Deploy Pages to ssszxyq
         run: npx --yes wrangler@4.156.0 pages deploy client/dist --project-name=ssszxyq --branch=main
       - name: Print safe runtime diagnostics
         if: always()
