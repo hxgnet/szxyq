@@ -1,7 +1,7 @@
 import { clearQueryCache, invalidateQueries } from './queryCache.js';
 
 // 三中校园墙使用独立 Worker，不能回退到 Pages 自身的 /api（静态站点没有 API 路由代理）。
-const BASE = (import.meta.env.VITE_API_BASE || 'https://ssszxyq-api.hxgnet.workers.dev/api').replace(/\\/+$/, '');
+const BASE = import.meta.env.VITE_API_BASE || 'https://ssszxyq-api.hxgnet.workers.dev/api';
 const DEFAULT_TIMEOUT = 30000;
 
 function getToken() {
