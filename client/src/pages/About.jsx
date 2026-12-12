@@ -6,11 +6,11 @@ export default function About() {
   return (
     <div className="page about-page">
       <div className="container about-container">
-        <header className="section-page-heading"><span className="page-eyebrow">ABOUT · PENGSHAN</span><h1 className="page-title">关于鹏墙</h1><p>了解校园、平台和三中校园墙的最新入口。</p></header>
+        <header className="section-page-heading"><span className="page-eyebrow">ABOUT · SHISHI NO.3</span><h1 className="page-title">关于三中校园墙</h1><p>了解校园、平台和三中校园墙的最新入口。</p></header>
 
         <a
           className="about-download"
-          href="https://www.webintoapp.com/download/apk/1745442/app-release.apk"
+          href="https://www.webintoapp.com/download/apk/1757204/app-release.apk"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -25,14 +25,14 @@ export default function About() {
 
         <a
           className="about-download"
-          href="https://psxyq.pages.dev"
+          href="https://szxyq.pages.dev"
           target="_blank"
           rel="noopener noreferrer"
         >
           <span className="about-download-icon">🌐</span>
           <span className="about-download-text">
             <strong>网页版地址</strong>
-            <small>https://psxyq.pages.dev</small>
+            <small>https://szxyq.pages.dev</small>
           </span>
           <span className="about-download-arrow">›</span>
         </a>
@@ -45,10 +45,10 @@ export default function About() {
         </div>
 
         <div className="detail-card about-card">
-          <div className="footer-brand">三中校园墙 · PENGSHAN CAMPUS WALL</div>
+          <div className="footer-brand">三中校园墙 · SHISHI NO.3 CAMPUS WALL</div>
           <div className="footer-line" />
           <div className="footer-slogan">以青春之我，建青春之三中</div>
-          <div className="footer-meta">三中 · 灵秀片区九年一贯制实验学校</div>
+          <div className="footer-meta">石狮市第三中学 · 校园交流与分享平台</div>
 
           <div className="about-section">
             <h3>学校简介</h3>
@@ -148,7 +148,7 @@ export default function About() {
         </div>
 
         <div className="detail-card about-card">
-          <div className="footer-copy">弘扬大鹏精神：志趣高远 · 精神豪迈 · 追求自由 · 超越自我</div>
+          <div className="footer-copy">以青春之我，建青春之三中 · 今天，校园由你发声</div>
         </div>
       </div>
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
