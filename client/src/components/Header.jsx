@@ -26,7 +26,7 @@ function pageTitle(pathname) {
   if (pathname === '/admin') return '管理后台';
   if (pathname === '/login') return '登录';
   if (pathname === '/apply') return '申请加入';
-  return '鹏墙';
+  return '三中校园墙';
 }
 
 const MENU = [
@@ -57,7 +57,7 @@ export default function Header() {
           </button>
           <div className="topbar-heading">
             <strong>{pageTitle(location.pathname)}</strong>
-            <small>三中</small>
+            <small>石狮市第三中学</small>
           </div>
         </div>
         <Link to="/search" className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
@@ -68,7 +68,7 @@ export default function Header() {
           <aside className="nav-drawer" role="dialog" aria-modal="true" aria-label="主导航">
             <div className="nav-drawer-head">
               <span className="site-brand-mark"><BrandMark /></span>
-              <div className="site-brand-copy"><strong>鹏墙</strong><small>三中</small></div>
+              <div className="site-brand-copy"><strong>三中校园墙</strong><small>石狮市第三中学</small></div>
               <button type="button" className="nav-drawer-close" aria-label="关闭" onClick={() => setDrawerOpen(false)}>×</button>
             </div>
             <nav className="site-nav">
