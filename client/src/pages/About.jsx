@@ -38,10 +38,10 @@ export default function About() {
         </a>
 
         <div className="about-facts">
-          <div className="about-fact"><span>🏫</span><strong>九年一贯制</strong><small>小学部 · 初中部</small></div>
-          <div className="about-fact"><span>📍</span><strong>灵秀片区</strong><small>石狮市</small></div>
-          <div className="about-fact"><span>🦅</span><strong>大鹏精神</strong><small>文化内核</small></div>
-          <div className="about-fact"><span>💬</span><strong>校园墙</strong><small>师生交流平台</small></div>
+          <div className="about-fact"><span>🏫</span><strong>石狮市第三中学</strong><small>校园记忆</small></div>
+          <div className="about-fact"><span>📍</span><strong>石狮市</strong><small>福建 · 石狮</small></div>
+          <div className="about-fact"><span>🌅</span><strong>青春校园</strong><small>记录日常</small></div>
+          <div className="about-fact"><span>💬</span><strong>校园墙</strong><small>分享与交流</small></div>
         </div>
 
         <div className="detail-card about-card">
@@ -51,20 +51,15 @@ export default function About() {
           <div className="footer-meta">三中 · 灵秀片区九年一贯制实验学校</div>
 
           <div className="about-section">
-            <h3>学校概况</h3>
-            <p>三中位于灵秀片区，是一所九年一贯制实验学校。学校秉承“大鹏精神”，引导学子志趣高远、精神豪迈、追求自由、超越自我，在青春岁月里向下扎根、向上生长。</p>
-            <p>从小学到初中，九年时光在这里连成一条完整的成长线。课堂上的专注、操场上的奔跑、舞台上的自信，共同构成了三中学子真实而鲜活的校园记忆。</p>
+            <h3>学校简介</h3>
+            <p>石狮市第三中学坐落在石狮。晨光里的教学楼、课间的走廊、放学后的操场，拼成了同学们共同的校园记忆。</p>
+            <p>这里有伏案读书的安静，也有球场上的呐喊；有老师把一道题讲透的耐心，也有一群人把青春认真过好的模样。学校陪着你从懵懂走向笃定，也陪着你把每一个普通的日子，过成以后会想念的日子。</p>
           </div>
 
           <div className="about-section">
-            <h3>大鹏精神</h3>
-            <p>“大鹏”取自《庄子·逍遥游》，寓意志存高远、展翅万里。学校将大鹏精神融入日常教育，希望每一位同学既能脚踏实地，也能仰望星空：</p>
-            <ul className="about-list">
-              <li><strong>志趣高远</strong>：找到自己真正热爱的方向，并愿意为之长期努力。</li>
-              <li><strong>精神豪迈</strong>：面对困难不轻易低头，保持开朗、自信与担当。</li>
-              <li><strong>追求自由</strong>：独立思考，敢于表达，也尊重不同的声音。</li>
-              <li><strong>超越自我</strong>：不和别人比较，和昨天的自己比较。</li>
-            </ul>
+            <h3>关于校园墙</h3>
+            <p>石狮三中校园墙，是这所学校里的一个公共角落。你可以在这里分享刚拍下的晚霞、吐槽一节很难的课、给不认识的同学加油，也可以在深夜说一句白天没敢说出口的话。</p>
+            <p>它记录的不是完美的人设，而是真实的、正在长大的我们。愿你在这里被看见，也愿你在多年后翻到这里时，还能想起当年的自己和身边的人。</p>
           </div>
 
           <div className="about-section">
