@@ -2,28 +2,31 @@ name: Deploy San Zhong Campus Wall
 on:
   push:
     branches: [main]
-    paths:
-      - 'client/**'
-      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-      - name: Install dependencies
-        run: npm ci --prefix client
-      - name: Build website
-        run: npm run build --prefix client
-      - name: Deploy to Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler@4 pages deploy client/dist --project-name=szxyq --branch=main
+      - name: Verify Cloudflare credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing repository Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing repository Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+      - name: Install API dependencies
+        run: npm ci --prefix server
+      - name: Deploy San Zhong API Worker
+        run: npx --yes wrangler@4.156.0 deploy --config wrangler.toml --keep-vars
+      - name: Build frontend
+        run: |
+          npm ci --prefix client
+          npm run build --prefix client
+      - name: Deploy Pages to szxyq
+        run: npx --yes wrangler@4.156.0 pages deploy client/dist --project-name=szxyq --branch=main
