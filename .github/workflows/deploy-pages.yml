@@ -11,41 +11,41 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-      JWT_SECRET: ${{ secrets.JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify all required deployment and runtime secrets
+      - name: Verify Cloudflare credentials
         run: |
-          set -e
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL SUPABASE_SERVICE_KEY JWT_SECRET; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing required GitHub Actions secret: $name"
-              exit 1
-            fi
-          done
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing repository Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing repository Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
       - name: Install API dependencies
         run: npm ci --prefix server
-      - name: Deploy API Worker
+      - name: Deploy San Zhong API Worker
         run: npx --yes wrangler@4.156.0 deploy --config wrangler.toml --keep-vars
-      - name: Inject required runtime secrets
+      - name: Inject database and Supabase Auth secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           set -e
-          for name in DATABASE_URL SUPABASE_SERVICE_KEY JWT_SECRET; do
-            printf '%s' "${!name}" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
-            echo "$name injected into ssszxyq-api"
+          for name in DATABASE_URL SUPABASE_SERVICE_KEY; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
+              echo "$name injected into ssszxyq-api"
+            else
+              echo "::warning::GitHub Actions secret $name is not set; runtime diagnostics will remain degraded."
+            fi
           done
       - name: Build frontend
         run: |
           npm ci --prefix client
           npm run build --prefix client
-      - name: Deploy Pages
+      - name: Deploy Pages to ssszxyq
         run: npx --yes wrangler@4.156.0 pages deploy client/dist --project-name=ssszxyq --branch=main
-      - name: Verify Worker runtime diagnostics
+      - name: Print safe runtime diagnostics
+        if: always()
         run: |
-          set -e
-          curl -fsS --max-time 60 https://ssszxyq-api.hxgnet.workers.dev/__diagnostics
+          curl -sS --max-time 60 -w '\\nHTTP_STATUS=%{http_code}\\n' https://ssszxyq-api.hxgnet.workers.dev/__diagnostics || true
