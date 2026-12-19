@@ -75,13 +75,13 @@ export default function Settings() {
   const purchaseTheme = async (mode, color) => {
     if (!user) { alert('请先登录后再购买主题色'); return; }
     const cost = mode === 'custom' ? 10 : 5;
-    if (themeCoins != null && themeCoins < cost) { alert('校园币不足，需要 ' + cost + ' 校园币'); return; }
+    if (themeCoins != null && themeCoins < cost) { alert('鹏币不足，需要 ' + cost + ' 鹏币'); return; }
     setThemeBusy(true);
     try {
       const result = await api.purchaseTheme(mode, color);
       setAccent(result.color);
       setThemeCoins(Number(result.coins || 0));
-      alert('主题色已应用，扣除 ' + cost + ' 校园币');
+      alert('主题色已应用，扣除 ' + cost + ' 鹏币');
     } catch (e) { alert(e.message || '主题色购买失败'); }
     finally { setThemeBusy(false); }
   };
@@ -131,7 +131,7 @@ export default function Settings() {
       <div className="container settings-container">
         <header className="settings-page-heading"><span className="page-eyebrow">PREFERENCES · PRIVACY</span><h1 className="page-title">设置与隐私</h1><p>调整外观、设备存储和账号安全选项。</p></header>
         <div className="settings-hero">
-          <div className="settings-hero-title">{user ? (user.nickname || '校园墙用户') : '三中校园墙'}</div>
+          <div className="settings-hero-title">{user ? (user.nickname || '校园墙用户') : '鹏山校园墙'}</div>
           <div className="settings-hero-sub">{user ? '账号设置、隐私管理与设备存储' : '偏好设置与本地缓存管理'} · 设置仅保存在当前设备</div>
         </div>
 
@@ -147,7 +147,7 @@ export default function Settings() {
               {[0.5,0.6,0.7,0.8,0.9,1,1.1,1.2].map((value) => <button key={value} type="button" className={Math.abs(uiScale-value)<0.001?'active':''} onClick={() => setUiScale(value)}>{Math.round(value*100)}%</button>)}
             </div>
             <div className="ui-scale-actions"><span>最小 50%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认</button><span>最大 120%</span></div>
-            <div className="ui-scale-preview">实时预览：三中校园墙 Aa 123</div>
+            <div className="ui-scale-preview">实时预览：鹏山校园墙 Aa 123</div>
           </div>
         </div>
 
@@ -168,16 +168,16 @@ export default function Settings() {
         <div className="settings-section">
           <div className="settings-section-title">应用主题色</div>
           <div style={{ padding: '14px 15px' }}>
-            <p className="settings-row-desc" style={{ marginBottom: 12 }}>主题色会应用到导航栏、按钮和选中状态，并同步保存到账号。预选色每次 5 校园币；HSB 自定义调色每次 10 校园币。</p>
+            <p className="settings-row-desc" style={{ marginBottom: 12 }}>主题色会应用到导航栏、按钮和选中状态，并同步保存到账号。预选色每次 5 鹏币；HSB 自定义调色每次 10 鹏币。</p>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
               <span style={{ width: 42, height: 42, borderRadius: 12, background: accent || '#0e5a6b', border: '1px solid var(--border)', flexShrink: 0 }} />
-              <div><strong>当前主题色：{(accent || '#0e5a6b').toUpperCase()}</strong><div className="settings-row-desc">剩余校园币：{themeCoins == null ? (user ? '读取中…' : '请登录') : themeCoins}</div></div>
+              <div><strong>当前主题色：{(accent || '#0e5a6b').toUpperCase()}</strong><div className="settings-row-desc">剩余鹏币：{themeCoins == null ? (user ? '读取中…' : '请登录') : themeCoins}</div></div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 9 }}>
               {THEME_PRESETS.map((item) => (
                 <button key={item.color} type="button" disabled={themeBusy || !user} onClick={() => purchaseTheme('preset', item.color)} style={{ border: accent === item.color ? '2px solid var(--primary)' : '1px solid var(--border)', borderRadius: 10, padding: 7, background: 'var(--card)', color: 'var(--text)', minWidth: 0 }}>
                   <span style={{ display: 'block', height: 28, borderRadius: 6, background: item.color, marginBottom: 5 }} />
-                  <span style={{ fontSize: 11 }}>{item.name}</span><span style={{ display: 'block', fontSize: 10, color: 'var(--text-light)' }}>5 校园币</span>
+                  <span style={{ fontSize: 11 }}>{item.name}</span><span style={{ display: 'block', fontSize: 10, color: 'var(--text-light)' }}>5 鹏币</span>
                 </button>
               ))}
             </div>
@@ -190,7 +190,7 @@ export default function Settings() {
                   <input type="range" min="0" max={max} value={value} onChange={(e) => setter(Number(e.target.value))} style={{ width: '100%', accentColor: customThemeColor }} />
                 </label>
               ))}
-              <button type="button" className="btn btn-primary btn-block" disabled={themeBusy || !user} onClick={() => purchaseTheme('custom', customThemeColor)}>{themeBusy ? '正在应用…' : '应用自定义颜色 · 10 校园币'}</button>
+              <button type="button" className="btn btn-primary btn-block" disabled={themeBusy || !user} onClick={() => purchaseTheme('custom', customThemeColor)}>{themeBusy ? '正在应用…' : '应用自定义颜色 · 10 鹏币'}</button>
               {!user && <p className="settings-row-desc" style={{ marginTop: 8 }}>登录后即可购买和同步主题色。</p>}
             </div>
           </div>
@@ -239,7 +239,7 @@ export default function Settings() {
           <div className="settings-section-title">账号与隐私</div>
           {user && <>
             <button className="settings-row settings-action" onClick={() => navigate('/profile/' + user.uid)}><span className="settings-row-icon">🪪</span><span className="settings-row-main"><span className="settings-row-title">个人资料与公开信息</span><span className="settings-row-desc">修改昵称、头像、性别、联系方式及公开范围</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/wallet')}><span className="settings-row-icon">🔐</span><span className="settings-row-main"><span className="settings-row-title">支付密码与钱包</span><span className="settings-row-desc">管理支付密码、校园币和交易记录</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/wallet')}><span className="settings-row-icon">🔐</span><span className="settings-row-main"><span className="settings-row-title">支付密码与钱包</span><span className="settings-row-desc">管理支付密码、鹏币和交易记录</span></span><span>›</span></button>
             <button className="settings-row settings-action" onClick={() => navigate('/friends')}><span className="settings-row-icon">🛡️</span><span className="settings-row-main"><span className="settings-row-title">好友与关系</span><span className="settings-row-desc">查看好友、亲密关系和互动关系</span></span><span>›</span></button>
             <button className="settings-row settings-action" onClick={() => navigate('/notifications')}><span className="settings-row-icon">🔔</span><span className="settings-row-main"><span className="settings-row-title">通知中心</span><span className="settings-row-desc">系统消息、好友请求和互动通知</span></span><span>›</span></button>
             <button className="settings-row settings-action" onClick={() => navigate('/favorites')}><span className="settings-row-icon">⭐</span><span className="settings-row-main"><span className="settings-row-title">我的收藏</span><span className="settings-row-desc">查看收藏的帖子</span></span><span>›</span></button>
@@ -256,7 +256,7 @@ export default function Settings() {
           <button className="settings-row settings-action" onClick={() => navigate('/about')}><span className="settings-row-icon">🏫</span><span className="settings-row-main"><span className="settings-row-title">关于校园墙 / 联系客服</span><span className="settings-row-desc">版本、校园介绍与问题反馈</span></span><span>›</span></button>
           <button className="settings-row settings-action" onClick={() => navigate('/apply')}><span className="settings-row-icon">📨</span><span className="settings-row-main"><span className="settings-row-title">意见反馈与申请</span><span className="settings-row-desc">提交问题、建议或账号相关申请</span></span><span>›</span></button>
         </div>
-        <div className="anon-hint" style={{ textAlign: 'center', padding: '4px 0 18px' }}>三中校园墙 · 让校园交流更方便</div>
+        <div className="anon-hint" style={{ textAlign: 'center', padding: '4px 0 18px' }}>鹏山校园墙 · 让校园交流更方便</div>
       </div>
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
