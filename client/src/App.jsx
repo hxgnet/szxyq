@@ -1,6 +1,6 @@
-import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
-import { AuthProvider, useAuth } from './AuthContext.jsx';
+import { AuthProvider } from './AuthContext.jsx';
 import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
 import BottomNav from './components/BottomNav.jsx';
@@ -51,19 +51,6 @@ const PageFallback = () => (
     </div>
   </div>
 );
-
-// 登录保护：仅保护需要账号身份的页面；公开浏览页面仍可免登录访问。
-function ProtectedRoute() {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-
-  if (loading) return <PageFallback />;
-  if (!user) {
-    const redirect = location.pathname + location.search;
-    return <Navigate to={`/login?redirect=${encodeURIComponent(redirect)}`} replace />;
-  }
-  return <Outlet />;
-}
 
 export default function App() {
   // 版本检测：WebIntoApp 打包的 APP 打开后若线上已更新，自动刷新。
@@ -121,31 +108,27 @@ export default function App() {
         <AppErrorBoundary>
         <Suspense fallback={<PageFallback />}>
         <Routes>
-          {/* 公开页面：未登录也可以浏览 */}
           <Route path="/" element={<Feed />} />
           <Route path="/search" element={<Search />} />
           <Route path="/post/:id" element={<PostDetail />} />
+          <Route path="/create" element={<CreatePost />} />
           <Route path="/login" element={<Login />} />
           <Route path="/profile/:id" element={<Profile />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/messages" element={<MessagesHub />} />
+          <Route path="/friends" element={<Friends />} />
+          <Route path="/nearby" element={<Nearby />} />
+          <Route path="/messages/:uid" element={<Messages />} />
+          <Route path="/groups/:id" element={<GroupChat />} />
+          <Route path="/favorites" element={<Favorites />} />
           <Route path="/activities" element={<Activities />} />
           <Route path="/about" element={<About />} />
-          {/* 私人页面：登录后才允许进入；API 仍由服务端 auth/adminAuth 再次校验 */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/create" element={<CreatePost />} />
-            <Route path="/notifications" element={<Notifications />} />
-            <Route path="/messages" element={<MessagesHub />} />
-            <Route path="/friends" element={<Friends />} />
-            <Route path="/nearby" element={<Nearby />} />
-            <Route path="/messages/:uid" element={<Messages />} />
-            <Route path="/groups/:id" element={<GroupChat />} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/wallet" element={<Wallet />} />
-            <Route path="/pay" element={<Wallet />} />
-            <Route path="/withdraw" element={<Withdraw />} />
-            <Route path="/apply" element={<Apply />} />
-            <Route path="/admin" element={<Admin />} />
-          </Route>
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/wallet" element={<Wallet />} />
+          <Route path="/pay" element={<Wallet />} />
+          <Route path="/withdraw" element={<Withdraw />} />
+          <Route path="/apply" element={<Apply />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
         </Suspense>
         </AppErrorBoundary>

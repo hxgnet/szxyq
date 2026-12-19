@@ -232,12 +232,12 @@ export default function Feed() {
               <span className="activity-carousel-link">{activeActivity.activity_signup_required ? '活动报名 / 查看详情' : '查看活动详情'} <b>→</b></span>
             </div>
           ) : (
-            <div className="brand-slide-content" key="shishi-no3-home">
-              <div className="brand-slide-kicker">SHISHI NO.3 MIDDLE SCHOOL</div>
+            <div className="brand-slide-content" key="pengshan-home">
+              <div className="brand-slide-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
               <div className="brand-slide-title">三中校园墙</div>
-              <div className="brand-slide-slogan">以青春之我，建青春之三中 · 今天，校园由你发声</div>
+              <div className="brand-slide-slogan">以青春之我，建青春之鹏山 · 今天，校园由你发声</div>
               <div className="brand-slide-chips">
-                <span>校园资讯</span><span>同学交流</span><span>活动分享</span><span>互助成长</span>
+                <span>志趣高远</span><span>精神豪迈</span><span>追求自由</span><span>超越自我</span>
               </div>
             </div>
           )}
