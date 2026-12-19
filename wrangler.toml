@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 PG_POOL_MAX = "2"
 SUPABASE_URL = "https://ktlqapruhhnosrotzxay.supabase.co"
-SUPABASE_BUCKET = "szxyq-media"
+SUPABASE_BUCKET = "szxyq-images"
 
 [placement]
 mode = "smart"
