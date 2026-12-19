@@ -41,6 +41,8 @@ jobs:
             fi
           done
       - name: Build frontend
+        env:
+          VITE_API_BASE: https://ssszxyq-api.hxgnet.workers.dev/api
         run: |
           npm ci --prefix client
           npm run build --prefix client
