@@ -266,7 +266,7 @@ export const api = {
       headers: adminHeaders(),
     }),
 
-  // Coins（鹏币）
+  // Coins（校园币）
   getTheme: () => request('/theme'),
   purchaseTheme: (mode, color) => request('/theme/purchase', { method: 'POST', body: JSON.stringify({ mode, color }) }),
   getCoins: () => request('/coins'),
@@ -281,7 +281,7 @@ export const api = {
   getPayPasswordStatus: () => request('/pay-password'),
   setPayPassword: (password, oldPassword = '') =>
     request('/pay-password', { method: 'POST', body: JSON.stringify({ password, oldPassword }) }),
-  // 鹏币提现（200 鹏币 = 1 元）
+  // 校园币提现（200 校园币 = 1 元）
   withdrawCoins: (amount, account, realName, payPassword) =>
     request('/coins/withdraw', {
       method: 'POST',

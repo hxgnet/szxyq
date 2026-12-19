@@ -87,7 +87,7 @@ export default function Feed() {
     if (!active) return;
     setCategoryIndicator({ x: active.offsetLeft, width: active.offsetWidth, visible: true });
   }, [category, categories]);
-  // 第 0 张恢复鹏山校园墙品牌页，其余位置轮播活动。
+  // 第 0 张恢复三中校园墙品牌页，其余位置轮播活动。
   const carouselCount = activitiesWithImages.length + 1;
   const activeActivity = activityIndex > 0 ? activitiesWithImages[activityIndex - 1] : null;
   const activityImage = activeActivity ? getActivityImage(activeActivity) : null;
@@ -175,7 +175,7 @@ export default function Feed() {
     <div className="page feed-page">
       <div className="container feed-container">
         <div className="feed-overview">
-          <div><span className="feed-eyebrow">PENGSHAN CAMPUS · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
+          <div><span className="feed-eyebrow">SHISHI NO.3 MIDDLE SCHOOL · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
           <button type="button" className="btn btn-primary feed-create-button" onClick={() => navigate("/create")}>＋ 发布动态</button>
         </div>
         {/* 搜索栏优先展示在页面最顶部 */}
@@ -205,7 +205,7 @@ export default function Feed() {
               navigate(`/post/${activeActivity.id}`);
             }
           }}
-          aria-label={activeActivity ? '查看当前近期活动' : '鹏山校园墙首页'}
+          aria-label={activeActivity ? '查看当前近期活动' : '三中校园墙首页'}
           onTouchStart={(event) => {
             const touch = event.touches[0];
             swipeStart.current = { x: touch.clientX, y: touch.clientY };
@@ -234,7 +234,7 @@ export default function Feed() {
           ) : (
             <div className="brand-slide-content" key="pengshan-home">
               <div className="brand-slide-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
-              <div className="brand-slide-title">鹏山校园墙</div>
+              <div className="brand-slide-title">三中校园墙</div>
               <div className="brand-slide-slogan">以青春之我，建青春之鹏山 · 今天，校园由你发声</div>
               <div className="brand-slide-chips">
                 <span>志趣高远</span><span>精神豪迈</span><span>追求自由</span><span>超越自我</span>
@@ -242,7 +242,7 @@ export default function Feed() {
             </div>
           )}
           {carouselCount > 1 && (
-            <div className="activity-carousel-indicators" aria-label={activeActivity ? `活动 ${activityIndex}，共 ${activitiesWithImages.length} 个` : '鹏山校园墙首页'}>
+            <div className="activity-carousel-indicators" aria-label={activeActivity ? `活动 ${activityIndex}，共 ${activitiesWithImages.length} 个` : '三中校园墙首页'}>
               {Array.from({ length: carouselCount }, (_, index) => (
                 <i key={index} className={index === activityIndex ? 'active' : ''} />
               ))}
