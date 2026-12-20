@@ -1,4 +1,4 @@
-const VERSION = 'campus-wall-shell-v6';
+const VERSION = 'campus-wall-shell-v7';
 const SHELL = [ '/', '/index.html' ];
 const MEDIA_CACHE = 'campus-wall-media-v3';
 const MAX_MEDIA_ITEMS = 300;
