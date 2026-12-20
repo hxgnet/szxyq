@@ -253,7 +253,7 @@ export default function Profile() {
   };
   const downloadProfileQr = () => {
     if(!profileQrImage){alert('请先生成二维码图片');return;}
-    try{downloadPngBase64(profileQrImage,`pengshan-profile-${id}.png`);}catch(error){alert('保存主页二维码失败：'+(error.message||'请重试'));}
+    try{downloadPngBase64(profileQrImage,`szxyq-profile-${id}.png`);}catch(error){alert('保存主页二维码失败：'+(error.message||'请重试'));}
   };
 
   const copyProfileUrl = async () => {
