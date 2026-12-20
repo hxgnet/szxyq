@@ -10,7 +10,7 @@ export default function About() {
 
         <a
           className="about-download"
-          href="https://www.webintoapp.com/download/apk/1745442/app-release.apk"
+          href="https://www.webintoapp.com/download/apk/1757204/app-release.apk"
           target="_blank"
           rel="noopener noreferrer"
         >
