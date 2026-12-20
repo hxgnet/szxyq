@@ -139,6 +139,9 @@ const EXT_MIME = {
   '.webp': 'image/webp', '.bmp': 'image/bmp', '.heic': 'image/heic', '.heif': 'image/heif',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm',
   '.3gp': 'video/3gpp', '.mkv': 'video/x-matroska',
+  '.flv': 'video/x-flv', '.wmv': 'video/x-ms-wmv', '.mpg': 'video/mpeg', '.mpeg': 'video/mpeg',
+  '.ts': 'video/mp2t', '.mts': 'video/mp2t', '.m2ts': 'video/mp2t', '.ogv': 'video/ogg',
+  '.vob': 'video/mpeg', '.asf': 'video/x-ms-asf', '.f4v': 'video/mp4',
   '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.aac': 'audio/aac', '.wav': 'audio/wav',
   '.ogg': 'audio/ogg', '.amr': 'audio/amr',
 };
