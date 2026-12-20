@@ -4,7 +4,15 @@ const BASE = import.meta.env.VITE_API_BASE || '/api';
 const DEFAULT_TIMEOUT = 30000;
 
 function getToken() {
-  return localStorage.getItem('token');
+  const current = localStorage.getItem('token');
+  if (current) return current;
+  try {
+    const saved = JSON.parse(localStorage.getItem('campus-wall:saved-accounts:v1') || '[]');
+    const cachedUid = (() => { try { return JSON.parse(localStorage.getItem('user_info') || 'null')?.uid; } catch { return null; } })();
+    const match = Array.isArray(saved) ? (saved.find(x => cachedUid && String(x.uid) === String(cachedUid) && x.token) || saved.find(x => x.token)) : null;
+    if (match?.token) { localStorage.setItem('token', match.token); return match.token; }
+  } catch { /* 忽略损坏的本地账号缓存 */ }
+  return null;
 }
 
 function invalidateForMutation(url) {
@@ -167,11 +175,7 @@ export const api = {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user_info');
-        clearQueryCache();
-      }
+      // 单次 401 不自动销毁本地会话，避免发帖失败连带让群聊和私信失去凭据。
       const err = new Error(data.error || (res.status === 401 ? '登录已过期，请重新登录' : '发布失败'));
       err.status = res.status;
       throw err;
