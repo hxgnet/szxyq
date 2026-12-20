@@ -182,10 +182,22 @@ async function resolveUser(req) {
   if (!token) return null;
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const row = await db.prepare(
+    // 优先通过 UID 历史表解析旧会话；若当前 UID 因旧版修改流程漏写历史表，则按 users.uid 兜底并补齐映射。
+    let row = await db.prepare(
       `SELECT u.id, u.uid, u.username, u.nickname, u.role, u.banned, u.banned_reason, u.email, u.supabase_uid
        FROM user_uid_history h JOIN users u ON u.id = h.user_id WHERE h.uid = ?`
     ).get(payload.id);
+    if (!row) {
+      row = await db.prepare(
+        `SELECT id, uid, username, nickname, role, banned, banned_reason, email, supabase_uid
+         FROM users WHERE uid = ?`
+      ).get(payload.id);
+      if (row) {
+        await db.prepare(
+          `INSERT INTO user_uid_history (uid, user_id) VALUES (?, ?) ON CONFLICT (uid) DO NOTHING`
+        ).run(row.uid, row.id);
+      }
+    }
     if (!row) return null;
     // must_reset 以数据库为准（旧邮箱用户 supabase_uid 为空即需迁移），避免依赖 token 里的过期标记
     const must_reset = needsPasswordReset(row);
@@ -2354,6 +2366,56 @@ app.put('/api/admin/users/:id', superAuth, async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: e.message });
+  }
+});
+
+// 超级管理员修改 UID：在同一事务内保留旧 UID、登记新 UID，并更新当前账号 UID。
+app.put('/api/admin/users/:uid/uid', superAuth, async (req, res) => {
+  try {
+    const oldUid = String(req.params.uid || '').trim();
+    const newUid = String((req.body && req.body.newUid) || '').trim();
+    const reason = String((req.body && req.body.reason) || '').trim();
+    if (!/^[A-Za-z0-9]{6,20}$/.test(newUid)) {
+      return res.status(400).json({ error: '新 UID 需为 6-20 位字母或数字' });
+    }
+    if (!reason) return res.status(400).json({ error: '请填写修改理由' });
+    if (oldUid === newUid) return res.status(400).json({ error: '新 UID 与当前 UID 相同' });
+
+    const target = await db.prepare(
+      'SELECT id, uid, username, nickname FROM users WHERE uid = ?'
+    ).get(oldUid);
+    if (!target) return res.status(404).json({ error: '用户不存在或 UID 已变化，请刷新用户详情' });
+
+    const occupied = await db.prepare('SELECT id FROM users WHERE uid = ?').get(newUid);
+    if (occupied) return res.status(409).json({ error: '新 UID 已被其他用户使用' });
+    const reserved = await db.prepare('SELECT user_id FROM user_uid_history WHERE uid = ?').get(newUid);
+    if (reserved && Number(reserved.user_id) !== Number(target.id)) {
+      return res.status(409).json({ error: '该 UID 曾被使用，不能重新分配' });
+    }
+
+    await db.transaction(async (tx) => {
+      // 旧 UID 作为历史别名永久保留，保证已签发 JWT 和历史资料链接仍能找到同一内部账号。
+      await tx.prepare(
+        `INSERT INTO user_uid_history (uid, user_id) VALUES (?, ?)
+         ON CONFLICT (uid) DO UPDATE SET user_id = EXCLUDED.user_id
+         WHERE user_uid_history.user_id IS NULL OR user_uid_history.user_id = EXCLUDED.user_id`
+      ).run(oldUid, target.id);
+      // 新 UID 先登记；主键冲突由事务回滚，不会覆盖其他账号的历史映射。
+      await tx.prepare(
+        'INSERT INTO user_uid_history (uid, user_id) VALUES (?, ?)'
+      ).run(newUid, target.id);
+      await tx.prepare('UPDATE users SET uid = ? WHERE id = ?').run(newUid, target.id);
+    });
+
+    await notify(target.id, 'system', 'system', null, `超级管理员将你的 UID 从 ${oldUid} 修改为 ${newUid}，理由：${reason}`);
+    await logAdminAction(req, 'change_uid', 'user', oldUid, reason, newUid);
+    res.json({ ok: true, uid: newUid, old_uid: oldUid });
+  } catch (e) {
+    if (e && (e.code === '23505' || /duplicate key|unique constraint/i.test(e.message || ''))) {
+      return res.status(409).json({ error: '新 UID 已被使用或历史保留，不能重新分配' });
+    }
+    console.error('[admin-change-uid] error:', e.message, e.stack);
+    res.status(500).json({ error: '修改 UID 失败，请稍后重试' });
   }
 });
 
