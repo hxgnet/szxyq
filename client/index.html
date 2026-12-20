@@ -27,7 +27,7 @@
         fetch('/?__v=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.text(); })
           .then(function (html) {
-            var m = html.match(/window\\.__APP_VERSION__\\s*=\\s*["']([^"']+)["']/);
+            var m = html.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
             var remote = m ? m[1] : null;
             if (remote && remote !== window.__APP_VERSION__) {
               try { sessionStorage.setItem('__app_reloading__', '1'); } catch (e) {}
