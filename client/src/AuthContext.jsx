@@ -140,35 +140,28 @@ export function AuthProvider({ children }) {
   const switchAccount = async (uid) => {
     const target = readSavedAccounts().find(x => String(x.uid) === String(uid));
     if (!target?.token) throw new Error('该账号登录凭据不存在，请重新登录');
-    const previousToken = localStorage.getItem(TOKEN_KEY);
-    const previousUser = readCachedUser();
+    // 先使用本机保存的账号资料完成切换，不让弱网或 Worker 超时阻塞账号切换。
+    const cachedTarget = {
+      ...(target.user && typeof target.user === 'object' ? target.user : {}),
+      uid: target.uid,
+      nickname: target.nickname || target.username || '校园墙用户',
+      username: target.username || '',
+      avatar: target.avatar || '',
+    };
     setSwitching(true);
-    localStorage.setItem(TOKEN_KEY, target.token);
-    clearQueryCache();
     try {
-      // 切换期间不写入不完整的临时用户对象；验证弹窗等待服务器返回完整资料。
-      const fresh = await api.me();
-      localStorage.setItem(USER_KEY, JSON.stringify(fresh));
-      setAccounts(rememberAccount(target.token, fresh));
-      setUser(fresh);
-      return fresh;
-    } catch (err) {
-      if (err?.status === 401) {
-        const next = readSavedAccounts().filter(x => String(x.uid) !== String(uid));
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
-        setAccounts(next);
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-        setUser(null);
-      } else {
-        // 网络故障时恢复切换前的会话，避免停留在半切换状态。
-        if (previousToken) localStorage.setItem(TOKEN_KEY, previousToken);
-        else localStorage.removeItem(TOKEN_KEY);
-        if (previousUser) localStorage.setItem(USER_KEY, JSON.stringify(previousUser));
-        else localStorage.removeItem(USER_KEY);
-        setUser(previousUser);
-      }
-      throw err;
+      localStorage.setItem(TOKEN_KEY, target.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(cachedTarget));
+      clearQueryCache();
+      setUser(cachedTarget);
+      // 在线资料校验放到后台；失败时保留本机账号，不弹“网络异常”阻断切换。
+      api.me().then((fresh) => {
+        if (localStorage.getItem(TOKEN_KEY) !== target.token) return;
+        localStorage.setItem(USER_KEY, JSON.stringify(fresh));
+        setAccounts(rememberAccount(target.token, fresh));
+        setUser(fresh);
+      }).catch(() => {});
+      return cachedTarget;
     } finally {
       setSwitching(false);
     }
