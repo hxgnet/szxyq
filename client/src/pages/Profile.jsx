@@ -344,7 +344,7 @@ export default function Profile() {
   );
 
   return (
-    <div className="page profile-page sz-profile-v2">
+    <div className="page profile-page">
       <div className="container profile-container">
         <div className="profile-header profile-hero">
           <label style={{ cursor: isMe ? 'pointer' : 'default' }}>
