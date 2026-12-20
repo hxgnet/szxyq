@@ -1,3 +1,4 @@
+// 商品价格单位文案按三中站点显示为“校园币”，业务接口与商品数据保持不变。
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
