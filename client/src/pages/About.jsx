@@ -10,7 +10,7 @@ export default function About() {
 
         <a
           className="about-download"
-          href="https://www.webintoapp.com/download/apk/1757204/app-release.apk"
+          href="https://www.webintoapp.com/download/apk/1745442/app-release.apk"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -25,22 +25,22 @@ export default function About() {
 
         <a
           className="about-download"
-          href="https://szxyq.pages.dev"
+          href="https://ssszxyq.pages.dev"
           target="_blank"
           rel="noopener noreferrer"
         >
           <span className="about-download-icon">🌐</span>
           <span className="about-download-text">
             <strong>网页版地址</strong>
-            <small>https://szxyq.pages.dev</small>
+            <small>https://psxyq.pages.dev</small>
           </span>
           <span className="about-download-arrow">›</span>
         </a>
 
         <div className="about-facts">
-          <div className="about-fact"><span>🏫</span><strong>石狮市第三中学</strong><small>校园记忆</small></div>
-          <div className="about-fact"><span>📍</span><strong>石狮市</strong><small>石狮市</small></div>
-          <div className="about-fact"><span>🌱</span><strong>青春成长</strong><small>文化内核</small></div>
+          <div className="about-fact"><span>🏫</span><strong>九年一贯制</strong><small>小学部 · 初中部</small></div>
+          <div className="about-fact"><span>📍</span><strong>灵秀片区</strong><small>石狮市</small></div>
+          <div className="about-fact"><span>🦅</span><strong>大鹏精神</strong><small>文化内核</small></div>
           <div className="about-fact"><span>💬</span><strong>校园墙</strong><small>师生交流平台</small></div>
         </div>
 
@@ -48,22 +48,22 @@ export default function About() {
           <div className="footer-brand">三中校园墙 · SHISHI NO.3 CAMPUS WALL</div>
           <div className="footer-line" />
           <div className="footer-slogan">以青春之我，建青春之三中</div>
-          <div className="footer-meta">石狮市第三中学 · 校园交流与分享平台</div>
+          <div className="footer-meta">石狮市第三中学 · 灵秀片区九年一贯制实验学校</div>
 
           <div className="about-section">
             <h3>学校概况</h3>
-            <p>石狮市第三中学是石狮市的一所中学。校园承载着同学们求知、成长与交流的日常，也见证着每一段独特的青春记忆。</p>
-            <p>课堂上的专注、课间的交流、操场上的奔跑与活动中的合作，共同构成了三中学子真实而鲜活的校园生活。</p>
+            <p>石狮市第三中学是石狮市的一所中学，校园承载着同学们求知、成长与交流的日常。校园生活鼓励同学们保持好奇、勇于探索、尊重彼此，在青春岁月里向下扎根、向上生长。</p>
+            <p>课堂上的专注、操场上的奔跑、舞台上的自信，共同构成了三中学子真实而鲜活的校园记忆。</p>
           </div>
 
           <div className="about-section">
-            <h3>青春成长</h3>
-            <p>青春意味着保持好奇、勇于探索、尊重彼此，也愿意不断超越昨天的自己。校园文化由每一位师生共同书写：</p>
+            <h3>大鹏精神</h3>
+            <p>“大鹏”取自《庄子·逍遥游》，寓意志存高远、展翅万里。学校将大鹏精神融入日常教育，希望每一位同学既能脚踏实地，也能仰望星空：</p>
             <ul className="about-list">
-              <li><strong>勤学善思</strong>：保持好奇心，认真学习，主动探索感兴趣的领域。</li>
-              <li><strong>积极向上</strong>：面对困难保持信心，以积极的态度迎接挑战。</li>
-              <li><strong>尊重包容</strong>：独立思考、真诚表达，也尊重不同的观点与选择。</li>
-              <li><strong>不断成长</strong>：关注自己的进步，在每天的积累中成为更好的自己。</li>
+              <li><strong>志趣高远</strong>：找到自己真正热爱的方向，并愿意为之长期努力。</li>
+              <li><strong>精神豪迈</strong>：面对困难不轻易低头，保持开朗、自信与担当。</li>
+              <li><strong>追求自由</strong>：独立思考，敢于表达，也尊重不同的声音。</li>
+              <li><strong>超越自我</strong>：不和别人比较，和昨天的自己比较。</li>
             </ul>
           </div>
 
@@ -124,6 +124,13 @@ export default function About() {
             <span className="about-contact-arrow">›</span>
           </a>
           <div className="about-contact-row">
+            <span className="about-contact-icon">📰</span>
+            <span className="about-contact-main">
+              <strong>公众号「石狮市第三中学」</strong>
+              <small>PSXX202109</small>
+            </span>
+          </div>
+          <div className="about-contact-row">
             <span className="about-contact-icon">🛠️</span>
             <span className="about-contact-main">
               <strong>服务号「虎孝服务」</strong>
@@ -146,7 +153,7 @@ export default function About() {
         </div>
 
         <div className="detail-card about-card">
-          <div className="footer-copy">以青春之我，建青春之三中 · 今天，校园由你发声</div>
+          <div className="footer-copy">弘扬大鹏精神：志趣高远 · 精神豪迈 · 追求自由 · 超越自我</div>
         </div>
       </div>
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
