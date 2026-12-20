@@ -113,6 +113,7 @@ export default function App() {
           <Route path="/post/:id" element={<PostDetail />} />
           <Route path="/create" element={<CreatePost />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/mine" element={<Profile />} />
           <Route path="/profile/:id" element={<Profile />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/messages" element={<MessagesHub />} />
