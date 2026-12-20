@@ -25,14 +25,14 @@ export default function About() {
 
         <a
           className="about-download"
-          href="https://szxyq.pages.dev"
+          href="https://ssszxyq.pages.dev"
           target="_blank"
           rel="noopener noreferrer"
         >
           <span className="about-download-icon">🌐</span>
           <span className="about-download-text">
             <strong>网页版地址</strong>
-            <small>https://szxyq.pages.dev</small>
+            <small>https://ssszxyq.pages.dev</small>
           </span>
           <span className="about-download-arrow">›</span>
         </a>
@@ -52,8 +52,8 @@ export default function About() {
 
           <div className="about-section">
             <h3>学校概况</h3>
-            <p>石狮市第三中学是石狮市的一所中学。校园承载着同学们求知、成长与交流的日常，也见证着每一段独特的青春记忆。</p>
-            <p>课堂上的专注、课间的交流、操场上的奔跑与活动中的合作，共同构成了三中学子真实而鲜活的校园生活。</p>
+            <p>石狮市第三中学是石狮市的一所中学，校园承载着同学们求知、成长与交流的日常。校园生活鼓励同学们保持好奇、勇于探索、尊重彼此，在青春岁月里向下扎根、向上生长。</p>
+            <p>课堂上的专注、操场上的奔跑、舞台上的自信，共同构成了三中学子真实而鲜活的校园记忆。</p>
           </div>
 
           <div className="about-section">

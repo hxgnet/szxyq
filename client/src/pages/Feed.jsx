@@ -233,9 +233,9 @@ export default function Feed() {
             </div>
           ) : (
             <div className="brand-slide-content" key="pengshan-home">
-              <div className="brand-slide-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
+              <div className="brand-slide-kicker">SHISHI NO.3 MIDDLE SCHOOL</div>
               <div className="brand-slide-title">三中校园墙</div>
-              <div className="brand-slide-slogan">以青春之我，建青春之鹏山 · 今天，校园由你发声</div>
+              <div className="brand-slide-slogan">以青春之我，建青春之三中 · 今天，校园由你发声</div>
               <div className="brand-slide-chips">
                 <span>志趣高远</span><span>精神豪迈</span><span>追求自由</span><span>超越自我</span>
               </div>
