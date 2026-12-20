@@ -31,7 +31,7 @@ export default function BottomNav() {
     {ITEMS.map(item => {
       let to = item.to;
       if (to === '/create' && !user) to = '/login';
-      if (to === '/mine') to = user ? `/profile/${user.uid}` : '/login';
+      if (to === '/mine') to = user ? '/mine' : '/login';
       return <NavLink key={item.label} to={to} end={item.end}
         className={({isActive}) => `bottom-nav-item${isActive ? ' active' : ''}${item.primary ? ' bottom-nav-primary' : ''}`}>
         <span className="bottom-nav-icon"><NavGlyph name={item.icon}/>
