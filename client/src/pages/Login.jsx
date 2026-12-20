@@ -125,7 +125,7 @@ export default function Login() {
           <div style={{ marginBottom: 12 }}><BrandMark size={54} /></div>
           <div className="hero-kicker">石狮市第三中学</div>
           <div className="hero-title">三中校园墙</div>
-          <div className="hero-slogan" style={{ marginBottom: 0 }}>以青春之我，建青春之鹏山</div>
+          <div className="hero-slogan" style={{ marginBottom: 0 }}>以青春之我，建青春之三中</div>
         </div>
         <div className="detail-card login-card">
           <h2 className="login-card-title" style={{ textAlign: 'center', marginBottom: 20 }}>{mode === 'login' ? '🔐 登录' : '📝 注册'}</h2>
