@@ -9,6 +9,17 @@ const USER_KEY = 'user_info';
 const ACCOUNTS_KEY = 'campus-wall:saved-accounts:v1';
 function readSavedAccounts() { try { const v = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 function rememberAccount(token, user) { if (!token || !user?.uid) return readSavedAccounts(); const list = readSavedAccounts().filter(x => String(x.uid) !== String(user.uid)); list.unshift({ uid:user.uid, nickname:user.nickname || user.username || '校园墙用户', username:user.username || '', avatar:user.avatar || '', token, savedAt:Date.now() }); const next=list.slice(0,10); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next)); return next; }
+function readActiveToken() {
+  const current = localStorage.getItem(TOKEN_KEY);
+  if (current) return current;
+  try {
+    const cachedUid = readCachedUser()?.uid;
+    const saved = readSavedAccounts();
+    const match = saved.find(x => cachedUid && String(x.uid) === String(cachedUid) && x.token) || saved.find(x => x.token);
+    if (match?.token) { localStorage.setItem(TOKEN_KEY, match.token); return match.token; }
+  } catch { /* 忽略损坏的本地账号缓存 */ }
+  return null;
+}
 
 // 从本地缓存恢复用户：APP 重启后先立即渲染缓存，不依赖网络，避免「每次进都要重新登录」的观感
 function readCachedUser() {
@@ -21,7 +32,7 @@ function readCachedUser() {
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readCachedUser() : null));
+  const [user, setUser] = useState(() => (readActiveToken() ? readCachedUser() : null));
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState(readSavedAccounts);
 
@@ -58,7 +69,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = readActiveToken();
     if (!token) {
       setLoading(false);
       return;
