@@ -29,11 +29,13 @@ const PRIVATE_FIELDS = [
 const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
 
 export default function Profile() {
-  const { id } = useParams();
+  const { id: routeId } = useParams();
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
+  // /mine 始终解析为当前登录用户；/profile/:id 专用于查看指定用户。
+  const id = routeId || user?.uid || '';
   const [ownPosts, setOwnPosts] = useState([]);
-  const isMe = !!user && user.uid === id;
+  const isMe = !!user && String(user.uid) === String(id);
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
