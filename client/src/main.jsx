@@ -6,7 +6,7 @@ import './index.css';
 import { getCachePreferences } from './queryCache.js';
 
 // Android WebView / WebIntoApp：禁用 Service Worker，避免旧控制器切换时触发二次刷新或资源错配。
-const isEmbeddedWebView = /(;\\s*wv\\)|\\bWebView\\b|WebIntoApp/i.test(navigator.userAgent);
+const isEmbeddedWebView = /(;\s*wv\)|\bWebView\b|WebIntoApp/i.test(navigator.userAgent);
 window.__IS_APP_WEBVIEW__ = isEmbeddedWebView;
 
 if ('serviceWorker' in navigator) {
