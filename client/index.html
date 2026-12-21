@@ -10,31 +10,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script>
-      // 版本检测只用于普通浏览器；Android WebView 中避免启动后自动 reload 导致白屏。
-      window.__APP_VERSION__ = %%APP_VERSION%%;
-      (function () {
-        var isWebView = /(;\s*wv\)|\bWebView\b|WebIntoApp/i.test(navigator.userAgent);
-        if (isWebView) return;
-        try {
-          if (sessionStorage.getItem('__app_reloading__') === '1') {
-            sessionStorage.removeItem('__app_reloading__');
-            return;
-          }
-        } catch (e) {}
-        fetch('/?__v=' + Date.now(), { cache: 'no-store' })
-          .then(function (r) { return r.text(); })
-          .then(function (html) {
-            var m = html.match(/window\\.__APP_VERSION__\\s*=\\s*["']([^"']+)["']/);
-            var remote = m ? m[1] : null;
-            if (remote && remote !== window.__APP_VERSION__) {
-              try { sessionStorage.setItem('__app_reloading__', '1'); } catch (e) {}
-              window.location.reload();
-            }
-          })
-          .catch(function () {});
-      })();
-    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
