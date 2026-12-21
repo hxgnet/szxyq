@@ -122,7 +122,7 @@ export default function Login() {
     <div className="page login-page">
       <div className="container login-container">
         <div className="hero-card login-hero" style={{ marginTop: 0 }}>
-          <div style={{ marginBottom: 12 }}><BrandMark size={54} /></div>
+          <div style={{ marginBottom: 12 }}><BrandMark size={40} /></div>
           <div className="hero-kicker">石狮市第三中学</div>
           <div className="hero-title">三中校园墙</div>
           <div className="hero-slogan" style={{ marginBottom: 0 }}>以青春之我，建青春之三中</div>
