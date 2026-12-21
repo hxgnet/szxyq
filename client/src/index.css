@@ -1952,3 +1952,18 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
   box-sizing:border-box!important;
   margin:0!important;
 }
+
+
+/* 聊天记录独立滚动：避免消息区撑开整页，手机上手势无法在记录内滑动 */
+.direct-chat-page,.group-chat-page{height:calc(100dvh - 150px);min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.direct-chat-page .direct-chat-container,.group-chat-page .group-chat-container{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.direct-chat-page .chat-top-links,.group-chat-page .chat-top-links{flex:0 0 auto}
+.direct-chat-page .chat-header,.group-chat-page .chat-header{position:relative;top:auto;flex:0 0 auto}
+.direct-chat-page .chat-box,.group-chat-page .chat-box{flex:1 1 0;min-height:0!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
+.direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{position:relative;bottom:auto;flex:0 0 auto;z-index:4}
+@media(max-width:700px){
+ .direct-chat-page,.group-chat-page{height:calc(100dvh - 190px);min-height:300px}
+ .direct-chat-page .direct-chat-container,.group-chat-page .group-chat-container{height:100%;min-height:0}
+ .direct-chat-page .chat-box,.group-chat-page .chat-box{min-height:0!important;padding:12px 0!important}
+ .direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+}
