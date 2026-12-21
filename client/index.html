@@ -14,7 +14,7 @@
       // 版本检测只用于普通浏览器；Android WebView 中避免启动后自动 reload 导致白屏。
       window.__APP_VERSION__ = %%APP_VERSION%%;
       (function () {
-        var isWebView = /(;\\s*wv\\)|\\bWebView\\b|WebIntoApp/i.test(navigator.userAgent);
+        var isWebView = /(;\s*wv\)|\bWebView\b|WebIntoApp/i.test(navigator.userAgent);
         if (isWebView) return;
         try {
           if (sessionStorage.getItem('__app_reloading__') === '1') {
