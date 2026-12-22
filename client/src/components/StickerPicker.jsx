@@ -4,7 +4,7 @@ import Portal from './Portal.jsx';
 import AgreementModal from './AgreementModal.jsx';
 import { appConfirm } from './AppDialog.jsx';
 
-const priceText = (p) => (Number(p) > 0 ? `${p} 校园币` : '免费');
+const priceText = (p) => (Number(p) > 0 ? `${p} 闪币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
 const statusText = { pending: '待审核', approved: '已上架', rejected: '已拒绝' };
 
@@ -129,7 +129,7 @@ export default function StickerPicker({ onPick, onClose }) {
     setBuying(true);
     try {
       const r = await api.downloadStickerPack(packDetail.pack.id, needPay ? payPwd : '');
-      alert(`已保存到「我的表情包」${r.added} 个${r.coins != null ? `，当前余额 ${r.coins} 校园币` : ''}`);
+      alert(`已保存到「我的表情包」${r.added} 个${r.coins != null ? `，当前余额 ${r.coins} 闪币` : ''}`);
       setPayPwd('');
       await Promise.all([loadMine(), loadMarket()]);
       await openPack(packDetail.pack.id);
@@ -215,7 +215,7 @@ export default function StickerPicker({ onPick, onClose }) {
 
           <div className="sticker-sub-title">我的投稿</div>
           {minePacks.length === 0 ? (
-            <div className="sticker-empty">还没有投稿，去「表情包库」用已有表情投稿可赚校园币</div>
+            <div className="sticker-empty">还没有投稿，去「表情包库」用已有表情投稿可赚闪币</div>
           ) : minePacks.map((p) => (
             <div key={p.id} className="sticker-mine-row">
               {p.cover_url && <img src={p.cover_url} alt="" />}
@@ -331,7 +331,7 @@ export default function StickerPicker({ onPick, onClose }) {
                   )}
                 </div>
                 <div className="form-group">
-                  <label className="form-label">保存价格（校园币，0 为免费）</label>
+                  <label className="form-label">保存价格（闪币，0 为免费）</label>
                   <input className="form-input" type="number" min={0} max={10000} value={packPrice} onChange={(e) => setPackPrice(e.target.value)} />
                 </div>
                 <div className="form-group">
@@ -353,7 +353,7 @@ export default function StickerPicker({ onPick, onClose }) {
                     </div>
                   )}
                 </div>
-                <p className="anon-hint">投稿后立即上架；选择一张时使用原表情名称，选择多张时使用你填写的系列名称。被其他用户购买可获得所设价格扣除平台手续费后的校园币。</p>
+                <p className="anon-hint">投稿后立即上架；选择一张时使用原表情名称，选择多张时使用你填写的系列名称。被其他用户购买可获得所设价格扣除平台手续费后的闪币。</p>
                 <label className="anon-toggle" style={{ alignItems: 'flex-start', marginTop: 8 }}>
                   <input type="checkbox" checked={rightsAgreed} onChange={(e) => setRightsAgreed(e.target.checked)} style={{ marginTop: 3 }} />
                   <span style={{ fontSize: 12, lineHeight: 1.6 }}>
