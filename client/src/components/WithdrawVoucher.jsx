@@ -29,7 +29,7 @@ export default function WithdrawVoucher({ data, uid, emailFallback = '' }) {
       <div className="voucher-body">
         <div className="voucher-row"><span>提现单号</span><b>{data.order_no}</b></div>
         <div className="voucher-row"><span>防伪校验码</span><b className="voucher-code">{data.verify_code}</b></div>
-        <div className="voucher-row"><span>提现金额</span><b>{data.coins} 校园币</b></div>
+        <div className="voucher-row"><span>提现金额</span><b>{data.coins} 闪币</b></div>
         <div className="voucher-row"><span>预计到账</span><b>¥ {data.amount_cny}</b></div>
         <div className="voucher-row"><span>收款账户</span><b>{data.account}</b></div>
         <div className="voucher-row"><span>提现邮箱</span><b>{email}</b></div>
