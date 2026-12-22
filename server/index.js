@@ -330,9 +330,9 @@ async function awardReferralForUser(uid) {
   });
   if (granted) {
     const inviter = await db.prepare('SELECT id FROM users WHERE uid = ?').get(pending.referrer_uid_actual);
-    if (inviter) await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已完成验证，获得 ' + referrerReward + ' 校园币奖励').catch(() => {});
+    if (inviter) await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已完成验证，获得 ' + referrerReward + ' 闪币奖励').catch(() => {});
     const invited = await db.prepare('SELECT id FROM users WHERE uid = ?').get(uid);
-    if (invited) await notify(invited.id, 'system', 'system', null, '注册邀请奖励已到账：' + invitedReward + ' 校园币').catch(() => {});
+    if (invited) await notify(invited.id, 'system', 'system', null, '注册邀请奖励已到账：' + invitedReward + ' 闪币').catch(() => {});
   }
 }
 
@@ -1159,7 +1159,7 @@ app.get('/api/profile/interactions/:uid', async (req, res) => {
   }
 });
 
-// ---------- 主题色商城：预设色 5 校园币，自定义 HSB 10 校园币 ----------
+// ---------- 主题色商城：预设色 5 闪币，自定义 HSB 10 闪币 ----------
 app.get('/api/theme', auth, async (req, res) => {
   const row = await db.prepare(`SELECT theme_color, coins FROM users WHERE id = ?`).get(req.user.dbId);
   res.json({ color: row?.theme_color || null, coins: Number(row?.coins || 0) });
@@ -1183,7 +1183,7 @@ app.post('/api/theme/purchase', auth, async (req, res) => {
           mode === 'custom' ? '自定义 HSB 主题色' : '购买预设主题色');
     });
   } catch (e) {
-    if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '校园币不足，无法更换主题色' });
+    if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '闪币不足，无法更换主题色' });
     throw e;
   }
   res.json({ ok: true, color, coins: balance, cost });
