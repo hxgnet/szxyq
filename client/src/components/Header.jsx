@@ -18,7 +18,7 @@ function pageTitle(pathname) {
   if (pathname === '/store') return '校园商店';
   if (pathname === '/friends') return '好友';
   if (pathname === '/nearby') return '附近的人';
-  if (pathname === '/wallet' || pathname === '/pay') return '校园币钱包';
+  if (pathname === '/wallet' || pathname === '/pay') return '闪币钱包';
   if (pathname === '/withdraw') return '提现';
   if (pathname === '/about') return '校园介绍';
   if (pathname === '/settings') return '设置';
@@ -38,7 +38,7 @@ const MENU = [
   ['/messages', 'message', '消息'],
   ['/friends', 'users', '好友'],
   ['/nearby', 'location', '附近的人'],
-  ['/wallet', 'wallet', '校园币钱包'],
+  ['/wallet', 'wallet', '闪币钱包'],
   ['/favorites', 'info', '我的收藏'],
   ['/notifications', 'info', '通知'],
   ['/about', 'info', '校园介绍'],
