@@ -299,7 +299,7 @@ module.exports.register = function register(ctx) {
     res.json({ pack: { ...pack, item_count: itemCount }, items, unlocked });
   });
 
-  // 下载 / 购买：扣鹏币 → 收入归作者 → 追加到「我的表情包」
+  // 下载 / 购买：扣闪币 → 收入归作者 → 追加到「我的表情包」
   router.post('/sticker-market/:id/download', auth, async (req, res) => {
     const pack = await db.prepare(
       `SELECT p.id, p.user_id, p.name, p.price, p.status, u.uid AS author_uid, u.nickname AS author_nickname
@@ -322,8 +322,8 @@ module.exports.register = function register(ctx) {
             `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
           ).run(price, req.user.dbId, price);
           if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
-          const platformFee = Math.max(1, Math.ceil(price * 0.10));
-          const sellerIncome = price - platformFee;
+          const sellerIncome = Math.ceil(price * 0.90);
+          const platformFee = price - sellerIncome;
           await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(sellerIncome, pack.user_id);
           await tx.prepare(`INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?) ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`).run(String(platformFee));
           await tx.prepare(
@@ -338,14 +338,14 @@ module.exports.register = function register(ctx) {
           await tx.prepare(
             `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
              VALUES (?, ?, ?, 'sticker_income', ?, ?)`
-          ).run(pack.author_uid, sellerIncome, authorBalance, `表情包《${pack.name}》售出，平台手续费 ${platformFee} 鹏币`, req.user.uid);
+          ).run(pack.author_uid, sellerIncome, authorBalance, `表情包《${pack.name}》售出，平台手续费 ${platformFee} 闪币`, req.user.uid);
           await tx.prepare(`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid) VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?)`).run(platformFee, platformFee, `商品《${pack.name}》平台手续费`, req.user.uid);
         });
         existing = true;
         await notify(pack.user_id, 'system', req.user.uid, null,
-          `你的表情包《${pack.name}》被下载，获得 ${price} 鹏币`);
+          `你的表情包《${pack.name}》被下载，获得 ${price} 闪币`);
       } catch (e) {
-        if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足，无法购买' });
+        if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '闪币不足，无法购买' });
         console.error('[sticker] 购买失败:', e.message);
         return res.status(500).json({ error: '购买失败，请稍后重试' });
       }
@@ -466,7 +466,7 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true });
   });
 
-  // ---------- 鹏币（原金币）----------
+  // ---------- 闪币（原金币）----------
   // ---------- 邀请奖励记录 ----------
   router.get('/referrals', auth, async (req, res) => {
     const rows = await db.prepare(
@@ -517,9 +517,9 @@ module.exports.register = function register(ctx) {
       granted = true;
     });
     if (!granted) return res.status(409).json({ error: '你已经使用过邀请码' });
-    await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已绑定邀请码，获得 ' + referrerReward + ' 鹏币奖励').catch(() => {});
+    await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已绑定邀请码，获得 ' + referrerReward + ' 闪币奖励').catch(() => {});
     const invited = await db.prepare('SELECT id FROM users WHERE uid = ?').get(req.user.uid);
-    if (invited) await notify(invited.id, 'system', 'system', null, '邀请码绑定成功，奖励已到账：' + invitedReward + ' 鹏币').catch(() => {});
+    if (invited) await notify(invited.id, 'system', 'system', null, '邀请码绑定成功，奖励已到账：' + invitedReward + ' 闪币').catch(() => {});
     res.json({ ok: true, referrerReward, invitedReward });
   });
 
@@ -572,8 +572,8 @@ module.exports.register = function register(ctx) {
       const ins = await tx.prepare("INSERT INTO weekly_checkins (user_uid, week_key, checkin_date, day_index, kind, reward, cost) VALUES (?, ?, ?, ?, 'makeup', 0, 15) ON CONFLICT DO NOTHING RETURNING id").run(req.user.uid, st.weekKey, st.nextDate, st.nextMissing);
       if (!ins.lastInsertRowid) throw new Error('DUPLICATE');
       const bal = (await tx.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.dbId)).coins;
-      await tx.prepare("INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason) VALUES (?, -15, ?, 'checkin_makeup', ?)").run(req.user.uid, Number(bal), '补签本周第' + st.nextMissing + '次（' + st.nextDate + '），消耗15鹏币');
-    }); } catch (e) { if (e.message === 'INSUFFICIENT') return res.status(400).json({ error: '鹏币不足，补签需要15鹏币' }); if (e.message === 'DUPLICATE') return res.status(409).json({ error: '该次签到已经完成' }); console.error('[makeup]', e.message); return res.status(500).json({ error: '补签失败，请稍后重试' }); }
+      await tx.prepare("INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason) VALUES (?, -15, ?, 'checkin_makeup', ?)").run(req.user.uid, Number(bal), '补签本周第' + st.nextMissing + '次（' + st.nextDate + '），消耗15闪币');
+    }); } catch (e) { if (e.message === 'INSUFFICIENT') return res.status(400).json({ error: '闪币不足，补签需要15闪币' }); if (e.message === 'DUPLICATE') return res.status(409).json({ error: '该次签到已经完成' }); console.error('[makeup]', e.message); return res.status(500).json({ error: '补签失败，请稍后重试' }); }
     res.json({ ok: true, ...(await weeklyStatus(req.user.uid)) });
   });
   router.get('/coins', auth, async (req, res) => {
@@ -603,7 +603,7 @@ module.exports.register = function register(ctx) {
     if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) {
       return res.status(400).json({ error: '转账金额必须为 1-100000 的整数' });
     }
-    // 转账手续费 1%，不足 1 鹏币按 1 鹏币收取；由付款方额外承担。
+    // 转账手续费 1%，不足 1 闪币按 1 闪币收取；由付款方额外承担。
     const fee = Math.max(1, Math.ceil(amount * 0.01));
     const totalDebit = amount + fee;
     const pay = await verifyPayPassword(req);
@@ -627,11 +627,11 @@ module.exports.register = function register(ctx) {
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
            VALUES (?, ?, ?, 'transfer_out', ?, ?) RETURNING id`
-        ).run(req.user.uid, -totalDebit, Number(fb), `转账 ${amount} 鹏币，手续费 ${fee} 鹏币${note ? `；备注：${note}` : ''}`, peer.uid);
+        ).run(req.user.uid, -totalDebit, Number(fb), `转账 ${amount} 闪币，手续费 ${fee} 闪币${note ? `；备注：${note}` : ''}`, peer.uid);
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
            VALUES (?, ?, ?, 'transfer_in', ?, ?) RETURNING id`
-        ).run(peer.uid, amount, Number(tb), note || '收到鹏币转账', req.user.uid);
+        ).run(peer.uid, amount, Number(tb), note || '收到闪币转账', req.user.uid);
         await tx.prepare(
           `INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?)
            ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`
@@ -639,27 +639,27 @@ module.exports.register = function register(ctx) {
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
            VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?) RETURNING id`
-        ).run(fee, fee, `用户转账手续费（转账 ${amount} 鹏币）`, req.user.uid);
+        ).run(fee, fee, `用户转账手续费（转账 ${amount} 闪币）`, req.user.uid);
         balance = fb;
       });
     } catch (e) {
-      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: `鹏币不足，本次转账需支付 ${totalDebit} 鹏币（含手续费 ${fee} 鹏币）` });
+      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: `闪币不足，本次转账需支付 ${totalDebit} 闪币（含手续费 ${fee} 闪币）` });
       throw e;
     }
-    await notify(peer.id, 'system', req.user.uid, null, `收到 ${amount} 鹏币转账${note ? `：${note}` : ''}`);
+    await notify(peer.id, 'system', req.user.uid, null, `收到 ${amount} 闪币转账${note ? `：${note}` : ''}`);
     res.json({ ok: true, coins: Number(balance), amount, fee, total_debit: totalDebit });
   });
 
-  // ---------- 鹏币提现（200 鹏币 = 1 元，人工打款） ----------
+  // ---------- 闪币提现（200 闪币 = 1 元，人工打款） ----------
   const WITHDRAW_RATE = 100;
 
   router.post('/coins/withdraw', auth, async (req, res) => {
     const coins = Number(req.body.amount);
     const account = String(req.body.account || '').trim();
     const realName = String(req.body.realName || '').trim().slice(0, 20);
-    if (!Number.isInteger(coins) || coins < 100) return res.status(400).json({ error: '最低提现 100 鹏币' });
+    if (!Number.isInteger(coins) || coins < 100) return res.status(400).json({ error: '最低提现 100 闪币' });
     
-    if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 鹏币' });
+    if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 闪币' });
     if (!/^[A-Za-z0-9_-]{4,40}$/.test(account) && !/^1\d{10}$/.test(account)) {
       return res.status(400).json({ error: '请填写正确的微信号或手机号' });
     }
@@ -672,7 +672,7 @@ module.exports.register = function register(ctx) {
     if (pending) return res.status(400).json({ error: '你已有待处理的提现申请，请等待处理完成后再提交' });
 
     const me = await db.prepare(`SELECT coins, bound_email, email FROM users WHERE id = ?`).get(req.user.dbId);
-    if (!me || Number(me.coins) < coins) return res.status(400).json({ error: '鹏币不足' });
+    if (!me || Number(me.coins) < coins) return res.status(400).json({ error: '闪币不足' });
     // 邮箱注册账号：提现邮箱与账号邮箱共用
     const boundEmail = String(me.bound_email || me.email || '').trim();
     if (!boundEmail) return res.status(400).json({ error: '请先绑定提现邮箱后再申请提现' });
@@ -701,15 +701,15 @@ module.exports.register = function register(ctx) {
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
            VALUES (?, ?, ?, 'withdraw', ?)`
-        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 鹏币，到账 ¥${amountCny}，手续费 ¥${feeCny}，单号 ${orderNo}`);
+        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 闪币，到账 ¥${amountCny}，手续费 ¥${feeCny}，单号 ${orderNo}`);
       });
     } catch (e) {
-      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足' });
+      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '闪币不足' });
       throw e;
     }
 
     await notify(req.user.dbId, 'system', 'system', null,
-      `提现申请已提交：${coins} 鹏币，到账 ¥${amountCny}（手续费 ¥${feeCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
+      `提现申请已提交：${coins} 闪币，到账 ¥${amountCny}（手续费 ¥${feeCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
     res.json({
       ok: true,
       coins: Number(balance),
@@ -761,7 +761,7 @@ module.exports.register = function register(ctx) {
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, admin_name)
            VALUES (?, ?, ?, 'withdraw_refund', ?, ?)`
-        ).run(row.uid, Number(row.coins), Number(balance), `提现被拒绝，退回 ${row.coins} 鹏币${note ? `：${note}` : ''}`, adminName);
+        ).run(row.uid, Number(row.coins), Number(balance), `提现被拒绝，退回 ${row.coins} 闪币${note ? `：${note}` : ''}`, adminName);
         await tx.prepare(
           `UPDATE coin_withdrawals SET status = 'rejected', note = ?, admin_name = ?,
            updated_at = to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS') WHERE id = ?`
@@ -777,15 +777,15 @@ module.exports.register = function register(ctx) {
     const target = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(row.uid);
     if (target) {
       await notify(target.id, 'system', 'system', null, status === 'paid'
-        ? `提现已打款：${row.coins} 鹏币（¥${row.amount_cny}），单号 ${row.order_no}`
-        : `提现申请被拒绝，${row.coins} 鹏币已退回${note ? `：${note}` : ''}`).catch(() => {});
+        ? `提现已打款：${row.coins} 闪币（¥${row.amount_cny}），单号 ${row.order_no}`
+        : `提现申请被拒绝，${row.coins} 闪币已退回${note ? `：${note}` : ''}`).catch(() => {});
     }
     await logAdminAction(req, status === 'paid' ? '提现已打款' : '拒绝提现', 'user', row.uid,
-      note, `单号 ${row.order_no} · ${row.coins} 鹏币`);
+      note, `单号 ${row.order_no} · ${row.coins} 闪币`);
     res.json({ ok: true });
   });
 
-  // ---------- 超管鹏币管理 ----------
+  // ---------- 超管闪币管理 ----------
   router.post('/admin/users/:uid/coins', superAuth, async (req, res) => {
     const amount = Number(req.body.amount);
     const reason = String(req.body.reason || '').trim();
@@ -808,8 +808,8 @@ module.exports.register = function register(ctx) {
       ).run(target.uid, delta, after, type, reason, adminName);
     });
     await notify(target.id, 'system', 'system', null,
-      `超级管理员${delta > 0 ? '发放' : '收回'} ${Math.abs(delta)} 鹏币：${reason}`);
-    await logAdminAction(req, delta > 0 ? '发放鹏币' : '收回鹏币', 'user', target.uid,
+      `超级管理员${delta > 0 ? '发放' : '收回'} ${Math.abs(delta)} 闪币：${reason}`);
+    await logAdminAction(req, delta > 0 ? '发放闪币' : '收回闪币', 'user', target.uid,
       reason, `余额 ${before} → ${after}`);
     res.json({ ok: true, coins: after, delta });
   });
@@ -835,7 +835,7 @@ module.exports.register = function register(ctx) {
     const top = await db.prepare(
       `SELECT uid, nickname, username, coins FROM users WHERE coins > 0 ORDER BY coins DESC, id ASC LIMIT 20`
     ).all();
-    // 商品销售分成 + 转账手续费累计（单位：鹏币）；提现手续费另以人民币统计
+    // 商品销售分成 + 转账手续费累计（单位：闪币）；提现手续费另以人民币统计
     const tax = await db.prepare(
       `SELECT COALESCE(value, '0') AS amount FROM app_meta WHERE key = 'marketplace_tax_coins'`
     ).get();
@@ -1410,18 +1410,18 @@ module.exports.register = function register(ctx) {
     const count = Number(req.body.count);
     const note = String(req.body.note || '恭喜发财，大吉大利').slice(0, 60);
     if (!Number.isInteger(total) || total <= 0 || total > 100000) {
-      return res.status(400).json({ error: '红包总鹏币需为 1-100000 的整数' });
+      return res.status(400).json({ error: '红包总闪币需为 1-100000 的整数' });
     }
     if (!Number.isInteger(count) || count <= 0 || count > 100 || count > total) {
-      return res.status(400).json({ error: '红包个数需为 1-100 且不超过总鹏币' });
+      return res.status(400).json({ error: '红包个数需为 1-100 且不超过总闪币' });
     }
     const pay = await verifyPayPassword(req);
     if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
-    // 红包税率 1%，与转账手续费一致：不足 1 鹏币按 1 鹏币收取，由发送者额外承担。
+    // 红包税率 1%，与转账手续费一致：不足 1 闪币按 1 闪币收取，由发送者额外承担。
     const fee = Math.max(1, Math.ceil(total * 0.01));
     const totalDebit = total + fee;
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
-    if (!me || Number(me.coins) < totalDebit) return res.status(400).json({ error: `鹏币不足：红包 ${total} + 税费 ${fee}，共需 ${totalDebit} 鹏币` });
+    if (!me || Number(me.coins) < totalDebit) return res.status(400).json({ error: `闪币不足：红包 ${total} + 税费 ${fee}，共需 ${totalDebit} 闪币` });
     let packetId = null;
     let messageId = null;
     let balance = 0;
@@ -1436,7 +1436,7 @@ module.exports.register = function register(ctx) {
       await tx.prepare(`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
         VALUES (?, ?, ?, 'redpacket_tax', ?)`).run(req.user.uid, -fee,
           (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins,
-          `群红包 1% 税费（红包金额 ${total} 鹏币）`);
+          `群红包 1% 税费（红包金额 ${total} 闪币）`);
       await tx.prepare(`INSERT INTO app_meta (key, value) VALUES ('redpacket_tax_coins', ?)
         ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`).run(String(fee));
       const m = await tx.prepare(
@@ -1483,7 +1483,7 @@ module.exports.register = function register(ctx) {
       coins = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
     });
     const sender = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(packet.sender_uid);
-    if (sender) await notify(sender.id, 'system', req.user.uid, null, `有人领取了你的红包（${amount} 鹏币）`);
+    if (sender) await notify(sender.id, 'system', req.user.uid, null, `有人领取了你的红包（${amount} 闪币）`);
     res.json({ ok: true, amount, already: false, coins });
   });
 
