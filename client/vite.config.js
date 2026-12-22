@@ -25,5 +25,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // 兼容 WebIntoApp 内置的 Android WebView：避免输出过新的 JS 语法导致旧内核启动阶段解析失败。
+    target: 'es2020',
+    cssTarget: 'chrome80',
   },
 });
