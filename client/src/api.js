@@ -250,6 +250,15 @@ export const api = {
   rejectIntimacy: (uid) => request(`/intimacy/reject/${uid}`, { method: 'POST' }),
   removeIntimacy: (id) => request(id ? `/intimacy/${id}` : '/intimacy', { method: 'DELETE' }),
 
+  // Intimacy shop
+  getIntimacyShop: () => request('/intimacy/shop'),
+  buyIntimacyItem: (itemKey, payPassword) => request('/intimacy/items/buy', { method: 'POST', body: JSON.stringify({ itemKey, payPassword }) }),
+  useIntimacyItem: (itemKey, bondId) => request('/intimacy/items/use', { method: 'POST', body: JSON.stringify({ itemKey, bondId }) }),
+  renameIntimacyBond: (bondId, relationName, payPassword) => request(`/intimacy/${bondId}/rename`, { method: 'POST', body: JSON.stringify({ relationName, payPassword }) }),
+  sendIntimacyGift: (bondId, giftKey, payPassword) => request('/intimacy/gift', { method: 'POST', body: JSON.stringify({ bondId, giftKey, payPassword }) }),
+  getIntimacyGifts: (bondId) => request(`/intimacy/${bondId}/gifts`),
+  recordIntimacyInteraction: (peerUid) => request(`/intimacy/interaction/${encodeURIComponent(peerUid)}`, { method: 'POST' }),
+
   // Messages
   getConversations: () => request('/messages/conversations'),
   getConversation: (uid) => request(`/messages/${uid}`),
