@@ -1941,32 +1941,15 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 }
 
 
-/* 与鹏山校园墙统一：顶部导航栏始终按设备视口完整铺开，不受父级内容宽度影响 */
-.topbar{
-  position:fixed!important;
-  left:0!important;
-  right:0!important;
-  width:100vw!important;
-  max-width:100vw!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-  margin:0!important;
-}
-
-
-/* 聊天记录独立滚动：避免消息区撑开整页，手机上手势无法在记录内滑动 */
-.direct-chat-page,.group-chat-page{height:calc(100dvh - 150px);min-height:0;overflow:hidden;display:flex;flex-direction:column}
-.direct-chat-page .direct-chat-container,.group-chat-page .group-chat-container{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column}
-.direct-chat-page .chat-top-links,.group-chat-page .chat-top-links{flex:0 0 auto}
-.direct-chat-page .chat-header,.group-chat-page .chat-header{position:relative;top:auto;flex:0 0 auto}
-.direct-chat-page .chat-box,.group-chat-page .chat-box{flex:1 1 0;min-height:0!important;max-height:none!important;height:auto;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
-.direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{position:relative;bottom:auto;flex:0 0 auto;z-index:4}
-@media(max-width:700px){
- .direct-chat-page,.group-chat-page{height:calc(100dvh - 190px);min-height:300px}
- .direct-chat-page .direct-chat-container,.group-chat-page .group-chat-container{height:100%;min-height:0}
- .direct-chat-page .chat-box,.group-chat-page .chat-box{min-height:0!important;padding:12px 0!important}
- .direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{padding-bottom:max(8px,env(safe-area-inset-bottom))}
-}
+/* 聊天滚动修复：私信与群聊使用独立滚动区，避免消息撑开整页 */
+.direct-chat-page,.group-chat-page{display:flex!important;flex-direction:column!important;height:calc(100dvh - 92px)!important;min-height:0!important;overflow:hidden!important;padding-bottom:0!important}
+.direct-chat-container,.group-chat-container{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+.direct-chat-page .chat-header,.group-chat-page .chat-header{flex:0 0 auto!important;position:relative!important;top:auto!important}
+.direct-chat-page .chat-box,.group-chat-page .chat-box{display:flex!important;flex:1 1 0!important;min-height:0!important;max-height:none!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;overflow-anchor:none!important;}
+.direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{position:relative!important;bottom:auto!important;flex:0 0 auto!important;z-index:4!important;background:var(--canvas)!important}
+.direct-chat-page .chat-legal,.group-chat-page .chat-legal{flex:0 0 auto!important;margin-bottom:0!important}
+.direct-chat-page .chat-box *, .group-chat-page .chat-box *{scroll-behavior:auto}
+@media(max-width:700px){.direct-chat-page,.group-chat-page{height:calc(100dvh - 170px)!important;min-height:300px!important}.direct-chat-page .chat-box,.group-chat-page .chat-box{min-height:0!important;padding:12px 0!important}}
 
 /* 聊天固定框架：顶部信息与底部操作始终可见，仅消息列表滚动 */
 .direct-chat-page,.group-chat-page{box-sizing:border-box!important;flex:1 1 0!important;min-height:0!important;height:calc(100dvh - 170px)!important;max-height:calc(100dvh - 170px)!important;overflow:hidden!important}
@@ -2010,6 +1993,21 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 .image-modal .image-modal-close::before,.image-modal .image-modal-close::after,
 .image-modal .image-modal-nav::before,.image-modal .image-modal-nav::after,
 .image-modal .image-modal-save::before,.image-modal .image-modal-save::after{display:none!important;content:none!important;}
+
+
+/* 图片查看器布局修正：关闭按钮固定在视口右上角，图片整体缩小并完整显示 */
+.image-modal{position:fixed!important;inset:0!important;overflow:hidden!important}
+.image-modal .image-modal-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:58px 56px 66px!important;box-sizing:border-box!important}
+.image-modal .image-modal-stage img.image-swap{width:auto!important;height:auto!important;max-width:min(86vw,1100px)!important;max-height:80dvh!important;object-fit:contain!important}
+.image-modal .image-modal-close{position:fixed!important;top:max(14px,env(safe-area-inset-top))!important;right:max(14px,env(safe-area-inset-right))!important;left:auto!important;z-index:2100!important}
+.image-modal .image-modal-prev{position:fixed!important;left:12px!important;top:50%!important}
+.image-modal .image-modal-next{position:fixed!important;right:12px!important;top:50%!important}
+.image-modal .image-modal-counter{position:fixed!important;left:50%!important;bottom:max(16px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important}
+.image-modal .image-modal-save{position:fixed!important;right:16px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;z-index:2100!important}
+@media(max-width:600px){
+ .image-modal .image-modal-stage{padding:62px 48px 68px!important}
+ .image-modal .image-modal-stage img.image-swap{max-width:82vw!important;max-height:74dvh!important}
+}
 
 
 /* 多图帖子详情恢复叠放；全屏查看器底部增加可点击缩略图导航 */
