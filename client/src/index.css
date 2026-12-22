@@ -2076,3 +2076,29 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
   flex:0 0 auto!important;
 }
 .feed-single-mode>.post-card>.post-footer{margin-top:12px!important}
+
+/* 媒体叠放容器按可见图片高度收缩，避免绝对定位图片留下空白 */
+.media-grid.media-stacked:not(.media-small):not(.media-full-image):not(.media-vertical-list) .media-stack{
+  height:156px!important;
+  min-height:156px!important;
+  padding:0!important;
+  margin:0 0 12px!important;
+  flex:0 0 156px!important;
+}
+.media-grid.media-stacked:not(.media-small):not(.media-full-image):not(.media-vertical-list) .media-stack[data-count="1"]{
+  height:132px!important;
+  min-height:132px!important;
+  flex-basis:132px!important;
+}
+@media(max-width:700px){
+  .media-grid.media-stacked:not(.media-small):not(.media-full-image):not(.media-vertical-list) .media-stack{
+    height:140px!important;
+    min-height:140px!important;
+    flex-basis:140px!important;
+  }
+  .media-grid.media-stacked:not(.media-small):not(.media-full-image):not(.media-vertical-list) .media-stack[data-count="1"]{
+    height:116px!important;
+    min-height:116px!important;
+    flex-basis:116px!important;
+  }
+}
