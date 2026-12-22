@@ -201,7 +201,7 @@ export default function Search() {
                         <img src={p.cover_url} alt="" />
                         <span className="search-product-name">{p.name}</span>
                         <span className="search-product-meta">{p.item_count} 个表情 · {p.downloads || 0} 次保存</span>
-                        <strong>{p.owned ? '我的商品' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 闪币' : '免费'}</strong>
+                        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 闪币' : '免费'}</strong>
                       </button>
                     ))}
                   </div>
@@ -219,7 +219,7 @@ export default function Search() {
                         <img src={p.cover_url || '/icon-192.png'} alt="" />
                         <span className="search-product-name">{p.name}</span>
                         <span className="search-product-meta">{p.item_count} 个表情 · {p.downloads || 0} 次保存</span>
-                        <strong>{p.owned ? '我的商品' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 闪币' : '免费'}</strong>
+                        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 闪币' : '免费'}</strong>
                       </button>
                     ))}
                   </div>
