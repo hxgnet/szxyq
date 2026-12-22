@@ -2048,3 +2048,31 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 /* 多图叠放层次与底部工具区避让 */
 .media-grid.media-stacked .media-stack .media-image-link{transform:translate(var(--media-offset,0),var(--media-offset,0))!important}
 .image-modal .image-modal-save{bottom:max(72px,calc(env(safe-area-inset-bottom) + 68px))!important}
+
+/* 修复单列帖子卡片被拉伸后媒体与正文之间出现大块空白 */
+.feed-list.feed-single-mode{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+}
+.feed-single-mode>.post-card{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  justify-content:flex-start!important;
+  align-self:stretch!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+}
+.feed-single-mode>.post-card>.media-grid{
+  flex:0 0 auto!important;
+  align-self:flex-start!important;
+  margin-bottom:10px!important;
+}
+.feed-single-mode>.post-card>.post-meta,
+.feed-single-mode>.post-card>.post-content,
+.feed-single-mode>.post-card>.post-footer{
+  flex:0 0 auto!important;
+}
+.feed-single-mode>.post-card>.post-footer{margin-top:12px!important}
