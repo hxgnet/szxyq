@@ -162,7 +162,7 @@ export default function Admin() {
   const [stickerPacks, setStickerPacks] = useState([]);
   const [stickerFilter, setStickerFilter] = useState('pending');
   const [stickerLoading, setStickerLoading] = useState(false);
-  // 校园币提现审核
+  // 闪币提现审核
   const [withdrawals, setWithdrawals] = useState([]);
   const [voucher, setVoucher] = useState(null);
   const [withdrawFilter, setWithdrawFilter] = useState('pending');
@@ -317,7 +317,7 @@ export default function Admin() {
     } catch (e) { alert(e.message); }
   };
 
-  // 超管发放 / 收回校园币
+  // 超管发放 / 收回闪币
   const adjustCoins = async (uid, rawAmount, reason, sign = 1) => {
     const amount = Number(rawAmount);
     if (!uid) { alert('请输入用户 UID'); return; }
@@ -326,7 +326,7 @@ export default function Admin() {
     setCoinBusy(true);
     try {
       const r = await api.adminAdjustCoins(uid.trim(), sign * amount, reason.trim());
-      alert(`操作成功，${sign > 0 ? '发放' : '收回'} ${Math.abs(r.delta)} 校园币，当前余额 ${r.coins}`);
+      alert(`操作成功，${sign > 0 ? '发放' : '收回'} ${Math.abs(r.delta)} 闪币，当前余额 ${r.coins}`);
       setCoinForm({ uid: '', amount: '', reason: '' });
       if (tab === 'coins') setCoinStats(await api.getAdminCoinStats());
       if (userDetail && userDetail.user.uid === uid.trim()) await openUserDetail(uid.trim());
@@ -944,7 +944,7 @@ export default function Admin() {
     if (input === null) return;
     try {
       await api.adminUpdateWithdrawal(row.id, status, input.trim());
-      alert(status === 'paid' ? '已标记为已打款' : '已拒绝并退回校园币');
+      alert(status === 'paid' ? '已标记为已打款' : '已拒绝并退回闪币');
       setWithdrawals(await api.adminGetWithdrawals(withdrawFilter));
     } catch (e) { alert(e.message); }
   };
@@ -1029,7 +1029,7 @@ export default function Admin() {
               { k: 'groups', l: '💬 群聊管理' },
               { k: 'chatlogs', l: '🔎 私信查看' },
               { k: 'identity', l: '🪪 实名信息' },
-              { k: 'coins', l: '🪙 校园币管理' },
+              { k: 'coins', l: '🪙 闪币管理' },
               { k: 'withdrawals', l: '💸 提现审核' },
               { k: 'activity', l: '🎉 活动发布' },
               { k: 'categories', l: '🗂️ 板块管理' },
@@ -1549,7 +1549,7 @@ export default function Admin() {
                   <span className="post-time">{u.created_at}</span>
                   <span style={{ fontSize: 12, color: 'var(--primary)' }}>查看详情 →</span>
                 </div>
-                <div className="post-time" style={{ marginBottom: 4 }}>UID: {u.uid} · 信誉分：{u.reputation != null ? u.reputation : '—'} · 🪙 校园币：{u.coins ?? 0}</div>
+                <div className="post-time" style={{ marginBottom: 4 }}>UID: {u.uid} · 信誉分：{u.reputation != null ? u.reputation : '—'} · 🪙 闪币：{u.coins ?? 0}</div>
                 {(u.department || u.grade != null || u.tag) && (
                   <div className="post-time" style={{ marginBottom: 4 }}>
                     {u.department === 'primary' ? '小学部' : u.department === 'middle' ? '初中部' : ''}
@@ -1643,20 +1643,20 @@ export default function Admin() {
           <>
             {coinStats ? (
               <div className="detail-card" style={{ marginBottom: 12 }}>
-                <h3 style={{ fontSize: 15, marginBottom: 10 }}>🪙 全服务器校园币资金状况</h3>
+                <h3 style={{ fontSize: 15, marginBottom: 10 }}>🪙 全服务器闪币资金状况</h3>
                 <div className="admin-detail-grid">
                   <div className="admin-detail-item"><span className="admin-detail-label">流通总余额</span><span style={{ fontWeight: 700 }}>{coinStats.total_balance}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">持有用户</span><span>{coinStats.holders} / {coinStats.total_users}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">累计发放</span><span style={{ color: 'var(--success)' }}>+{coinStats.total_in}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">累计收回</span><span style={{ color: 'var(--danger)' }}>-{coinStats.total_out}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">商品分成 / 转账手续费</span><span style={{ color: 'var(--success)' }}>{Number(coinStats.marketplace_tax_coins ?? 0).toLocaleString()} 校园币</span></div>
+                  <div className="admin-detail-item"><span className="admin-detail-label">商品分成 / 转账手续费</span><span style={{ color: 'var(--success)' }}>{Number(coinStats.marketplace_tax_coins ?? 0).toLocaleString()} 闪币</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">已完成提现手续费</span><span style={{ color: 'var(--success)' }}>¥{Number(coinStats.withdrawal_fee_cny ?? 0).toFixed(2)}</span></div>
                 </div>
               </div>
             ) : <div className="loading">加载中...</div>}
 
             <div className="detail-card" style={{ marginBottom: 12 }}>
-              <h3 style={{ fontSize: 15, marginBottom: 10 }}>发放 / 收回校园币（需填写理由）</h3>
+              <h3 style={{ fontSize: 15, marginBottom: 10 }}>发放 / 收回闪币（需填写理由）</h3>
               <div className="form-group">
                 <input className="form-input" placeholder="用户 UID" value={coinForm.uid} onChange={(e) => setCoinForm({ ...coinForm, uid: e.target.value })} />
               </div>
@@ -1759,7 +1759,7 @@ export default function Admin() {
             ) : withdrawals.map((w) => (
               <div className="admin-post" key={w.id}>
                 <div className="admin-post-head">
-                  <span style={{ fontWeight: 600 }}>{w.coins} 校园币 · ¥{w.amount_cny}</span>
+                  <span style={{ fontWeight: 600 }}>{w.coins} 闪币 · ¥{w.amount_cny}</span>
                   <span className={`status-badge status-${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}`}>
                     {w.status === 'paid' ? '已打款' : w.status === 'rejected' ? '已拒绝' : '待打款'}
                   </span>
@@ -2258,7 +2258,7 @@ export default function Admin() {
             </details>
 
             <details className="admin-detail-section admin-collapsible-section">
-              <summary className="admin-detail-summary">校园币操作（当前余额：{userDetail.user.coins ?? 0}）</summary>
+              <summary className="admin-detail-summary">闪币操作（当前余额：{userDetail.user.coins ?? 0}）</summary>
               <div className="admin-detail-section-content">
               
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
