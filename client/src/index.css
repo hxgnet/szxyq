@@ -2217,3 +2217,7 @@ button:hover,.btn:hover,.button:hover{filter:brightness(1.035)}
 .intimacy-shop .btn-secondary{box-shadow:none;border-radius:11px}
 .intimacy-shop .intimacy-item-card{box-shadow:none;border-radius:13px}
 body.dark .btn-secondary,body.dark button.btn-secondary{box-shadow:none}
+
+
+/* Official shop subcategories */
+.official-shop-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.official-shop-categories::-webkit-scrollbar{display:none}.official-shop-categories button{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700}.official-shop-categories button.active{background:var(--primary);border-color:var(--primary);color:#fff}
