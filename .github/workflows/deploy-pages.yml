@@ -1,3 +1,4 @@
+# Avatar/sticker feature deployment
 name: Deploy San Zhong Campus Wall
 on:
   push:
