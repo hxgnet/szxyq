@@ -72,7 +72,7 @@ export default function Withdraw() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 100 鹏币'); return; }
+    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 100 闪币'); return; }
     if (amountNum > coins) { alert('提现金额不能超过当前余额'); return; }
     if (!account.trim()) { alert('请填写收款微信号或手机号'); return; }
     if (!boundEmail) { alert('请先绑定提现邮箱'); return; }
@@ -99,12 +99,12 @@ export default function Withdraw() {
     <div className="page withdraw-page">
       <div className="container withdraw-container">
         <button className="back-btn" onClick={() => navigate('/wallet')}>← 钱包</button>
-        <header className="section-page-heading"><span className="page-eyebrow">WALLET · WITHDRAWAL</span><h1 className="page-title">鹏币提现</h1><p>提交提现前请核对收款方式、金额和手续费。</p></header>
+        <header className="section-page-heading"><span className="page-eyebrow">WALLET · WITHDRAWAL</span><h1 className="page-title">闪币提现</h1><p>提交提现前请核对收款方式、金额和手续费。</p></header>
 
         <div className="withdraw-hero">
-          <div className="wallet-label">可提现鹏币</div>
+          <div className="wallet-label">可提现闪币</div>
           <div className="wallet-amount">🪙 {coins}</div>
-          <div className="withdraw-rate">100 鹏币 = 1 元 · 手续费 1%（不足 1 分按 1 分计）· 最低提现 100 鹏币 · 仅支持微信收款</div>
+          <div className="withdraw-rate">100 闪币 = 1 元 · 手续费 1%（不足 1 分按 1 分计）· 最低提现 100 闪币 · 仅支持微信收款</div>
         </div>
 
         <form className="detail-card withdraw-form" onSubmit={submit}>
@@ -137,7 +137,7 @@ export default function Withdraw() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">提现金额（鹏币）</label>
+            <label className="form-label">提现金额（闪币）</label>
             <input
               className="form-input"
               type="number"
@@ -172,15 +172,15 @@ export default function Withdraw() {
           <label className="anon-toggle" style={{ alignItems: 'flex-start' }}>
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ marginTop: 3 }} />
             <span style={{ fontSize: 12, lineHeight: 1.6 }}>
-              我已核对收款信息无误，理解鹏币不可逆、提现需人工审核，并同意
+              我已核对收款信息无误，理解闪币不可逆、提现需人工审核，并同意
               <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
             </span>
           </label>
 
           <button className="btn btn-primary btn-block" type="submit" disabled={busy || coins < RATE}>
-            {busy ? '提交中...' : coins < RATE ? '余额不足 100 鹏币' : '提交提现申请'}
+            {busy ? '提交中...' : coins < RATE ? '余额不足 100 闪币' : '提交提现申请'}
           </button>
-          <p className="legal-notice">提交后立即扣除鹏币；审核拒绝将原路退回。预计 4 个工作日内打款。</p>
+          <p className="legal-notice">提交后立即扣除闪币；审核拒绝将原路退回。预计 4 个工作日内打款。</p>
         </form>
 
         <div className="withdraw-security">
@@ -204,7 +204,7 @@ export default function Withdraw() {
               <button type="button" key={r.id} className="wallet-row withdraw-row" onClick={() => setLatest(r)}>
                 <div className="wallet-row-main">
                   <div className="wallet-row-title">
-                    {r.coins} 鹏币 · ¥{r.amount_cny}
+                    {r.coins} 闪币 · ¥{r.amount_cny}
                     <span className={`withdraw-status ${r.status}`}>{STATUS[r.status] || r.status}</span>
                   </div>
                   <div className="wallet-row-sub">单号 {r.order_no} · 收款 {r.account}{r.email ? ` · 邮箱 ${r.email}` : ''}</div>
