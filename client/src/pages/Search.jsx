@@ -1,4 +1,3 @@
-// 商品价格单位文案按三中站点显示为“闪币”，业务接口与商品数据保持不变。
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
@@ -202,7 +201,7 @@ export default function Search() {
                         <img src={p.cover_url} alt="" />
                         <span className="search-product-name">{p.name}</span>
                         <span className="search-product-meta">{p.item_count} 个表情 · {p.downloads || 0} 次保存</span>
-                        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 闪币' : '免费'}</strong>
+                        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
                       </button>
                     ))}
                   </div>
@@ -220,7 +219,7 @@ export default function Search() {
                         <img src={p.cover_url || '/icon-192.png'} alt="" />
                         <span className="search-product-name">{p.name}</span>
                         <span className="search-product-meta">{p.item_count} 个表情 · {p.downloads || 0} 次保存</span>
-                        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 闪币' : '免费'}</strong>
+                        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
                       </button>
                     ))}
                   </div>
@@ -259,7 +258,7 @@ export default function Search() {
                 <div className="sticker-grid search-product-stickers">
                   {productDetail.items.map((item) => <img key={item.id} src={item.url} alt="" />)}
                 </div>
-              ) : <p>该表情包售价 <strong>{Number(productDetail.pack.price) > 0 ? productDetail.pack.price + ' 闪币' : '免费'}</strong>，保存后可在聊天和发帖时使用。</p>}
+              ) : <p>该表情包售价 <strong>{Number(productDetail.pack.price) > 0 ? productDetail.pack.price + ' 鹏币' : '免费'}</strong>，保存后可在聊天和发帖时使用。</p>}
               {!productDetail.pack.owned && !productDetail.pack.purchased && Number(productDetail.pack.price) > 0 && (
                 <input className="form-input" type="password" inputMode="numeric" maxLength={6} placeholder="6 位数字支付密码" value={payPassword} onChange={(e) => setPayPassword(e.target.value.replace(/\\D/g,''))} />
               )}

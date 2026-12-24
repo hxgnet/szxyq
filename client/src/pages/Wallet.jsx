@@ -99,7 +99,7 @@ export default function Wallet() {
       } catch {}
     }
     if (!/^[A-Za-z0-9_-]{3,64}$/.test(targetUid)) {
-      alert('这不是有效的闪币收款码，请使用校园墙钱包生成的收款码。');
+      alert('这不是有效的鹏币收款码，请使用校园墙钱包生成的收款码。');
       return false;
     }
     setTransferTo(targetUid);
@@ -185,7 +185,7 @@ export default function Wallet() {
       try {
         const codes = await detector.detect(bitmap);
         const raw = String(codes?.[0]?.rawValue || '').trim();
-        if (!acceptPaymentQr(raw)) throw new Error('未识别到有效的校园墙闪币收款码');
+        if (!acceptPaymentQr(raw)) throw new Error('未识别到有效的校园墙鹏币收款码');
       } finally {
         bitmap.close?.();
       }
@@ -216,10 +216,10 @@ export default function Wallet() {
     const url = link.toString();
     const shareText = amount == null
       ? '请通过鹏墙向该账号付款，打开链接后填写金额并确认。'
-      : `请通过鹏墙向该账号支付 ${amount} 闪币，打开链接后核对信息并确认。`;
+      : `请通过鹏墙向该账号支付 ${amount} 鹏币，打开链接后核对信息并确认。`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: '鹏墙闪币付款', text: shareText, url });
+        await navigator.share({ title: '鹏墙鹏币付款', text: shareText, url });
         return;
       }
     } catch (error) {
@@ -235,11 +235,11 @@ export default function Wallet() {
     if (!/^[A-Za-z0-9_-]{3,64}$/.test(target)) { alert('请先扫描或输入正确的收款用户 ID'); return; }
     if (target === uid) { alert('不能向自己转账'); return; }
     const amount = Number(transferAmount);
-    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) { alert('请输入 1–100000 之间的整数闪币数量'); return; }
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) { alert('请输入 1–100000 之间的整数鹏币数量'); return; }
     if (!/^\d{6}$/.test(transferPwd)) { alert('请输入 6 位支付密码'); return; }
     const fee = Math.max(1, Math.ceil(amount * 0.01));
     const totalDebit = amount + fee;
-    if (Number(data.coins || 0) < totalDebit) { alert(`余额不足：转账需 ${amount} 闪币，手续费 ${fee} 闪币，共需 ${totalDebit} 闪币。`); return; }
+    if (Number(data.coins || 0) < totalDebit) { alert(`余额不足：转账需 ${amount} 鹏币，手续费 ${fee} 鹏币，共需 ${totalDebit} 鹏币。`); return; }
     let recipient = payeeProfile;
     if (!recipient || recipient.uid !== target) {
       setPayeeLoading(true);
@@ -248,7 +248,7 @@ export default function Wallet() {
       setPayeeLoading(false);
     }
     const recipientName = recipient?.nickname || recipient?.username || target;
-    if (!await appConfirm(`确认向 ${recipientName}（${target}）转账 ${amount} 闪币？\n手续费：${fee} 闪币\n实际扣款：${totalDebit} 闪币\n收款方将收到：${amount} 闪币`)) return;
+    if (!await appConfirm(`确认向 ${recipientName}（${target}）转账 ${amount} 鹏币？\n手续费：${fee} 鹏币\n实际扣款：${totalDebit} 鹏币\n收款方将收到：${amount} 鹏币`)) return;
     setTransferBusy(true);
     try {
       const result = await api.transferCoins(target, amount, transferNote.trim(), transferPwd);
@@ -259,7 +259,7 @@ export default function Wallet() {
       setTransferAmount('');
       setTransferNote('');
       setTransferPwd('');
-      alert(`闪币转账成功。转账 ${result.amount ?? amount}，手续费 ${result.fee ?? fee}，共扣除 ${result.total_debit ?? totalDebit} 闪币。`);
+      alert(`鹏币转账成功。转账 ${result.amount ?? amount}，手续费 ${result.fee ?? fee}，共扣除 ${result.total_debit ?? totalDebit} 鹏币。`);
     } catch (e) { alert(e.message); }
     finally { setTransferBusy(false); }
   };
@@ -275,7 +275,7 @@ export default function Wallet() {
       const [nextReferrals, nextCoins] = await Promise.all([api.getReferrals(), api.getCoins()]);
       setReferrals(nextReferrals);
       setData(nextCoins);
-      alert('邀请码绑定成功！邀请双方获得的闪币已到账。');
+      alert('邀请码绑定成功！邀请双方获得的鹏币已到账。');
     } catch (e) {
       alert(e.message || '邀请码绑定失败');
       api.getReferrals().then(setReferrals).catch(() => {});
@@ -324,15 +324,15 @@ export default function Wallet() {
 
   const doWeeklyCheckin = async () => {
     setWeeklyBusy(true);
-    try { setWeekly(await api.weeklyCheckin()); api.getCoins().then(setData).catch(() => {}); alert('签到成功，闪币已到账'); }
+    try { setWeekly(await api.weeklyCheckin()); api.getCoins().then(setData).catch(() => {}); alert('签到成功，鹏币已到账'); }
     catch (e) { alert(e.message); api.getWeeklyCheckin().then(setWeekly).catch(() => {}); }
     finally { setWeeklyBusy(false); }
   };
   const doWeeklyMakeup = async () => {
-    const pwd = await appPrompt('补签需要消耗15闪币，请输入6位支付密码', '');
+    const pwd = await appPrompt('补签需要消耗15鹏币，请输入6位支付密码', '');
     if (pwd === null) return;
     setWeeklyBusy(true);
-    try { setWeekly(await api.makeupWeeklyCheckin(pwd)); alert('补签成功，已扣除15闪币'); api.getCoins().then(setData).catch(() => {}); }
+    try { setWeekly(await api.makeupWeeklyCheckin(pwd)); alert('补签成功，已扣除15鹏币'); api.getCoins().then(setData).catch(() => {}); }
     catch (e) { alert(e.message); api.getWeeklyCheckin().then(setWeekly).catch(() => {}); }
     finally { setWeeklyBusy(false); }
   };
@@ -354,13 +354,13 @@ export default function Wallet() {
   return (
     <div className="page wallet-page">
       <div className="container wallet-container">
-        <header className="wallet-page-heading"><div><span className="page-eyebrow">FLASH COINS · WALLET</span><h1>闪币钱包</h1><p>查看余额、签到奖励、收付款和资金记录。</p></div></header>
+        <header className="wallet-page-heading"><div><span className="page-eyebrow">CAMPUS COINS · WALLET</span><h1>鹏币钱包</h1><p>查看余额、签到奖励、收付款和资金记录。</p></div></header>
         <div className="wallet-hero">
-          <div className="wallet-label">我的闪币</div>
+          <div className="wallet-label">我的鹏币</div>
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
-          <div className="wallet-sub">闪币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
+          <div className="wallet-sub">鹏币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
           <button type="button" className="btn btn-secondary wallet-withdraw-entry" onClick={() => navigate('/withdraw')}>
-            提现闪币（100 闪币 = 1 元）→
+            提现鹏币（100 鹏币 = 1 元）→
           </button>
         </div>
 
@@ -369,18 +369,18 @@ export default function Wallet() {
             <div className="weekly-checkin-head">
               <strong>📅 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
             </div>
-            <p className="anon-hint weekly-checkin-desc">本周首次签到从第1次开始，不按星期几计算；后续每天依次推进。第1～5次每次奖励10闪币，第6～7次每次奖励20闪币。漏签必须依次补签，每次消耗15闪币。</p>
+            <p className="anon-hint weekly-checkin-desc">本周首次签到从第1次开始，不按星期几计算；后续每天依次推进。第1～5次每次奖励10鹏币，第6～7次每次奖励20鹏币。漏签必须依次补签，每次消耗15鹏币。</p>
             <div className="weekly-checkin-days">
               {['1','2','3','4','5','6','7'].map((day, i) => { const rec = (weekly.records || []).find((x) => Number(x.day_index) === i + 1); const isToday = weekly.currentIndex === i + 1; const state = rec ? (rec.kind === 'makeup' ? 'makeup' : 'done') : isToday ? 'today' : 'pending'; return <div key={day} className={`weekly-checkin-day ${state}`}><div>第{day}次</div><strong>{rec ? '✓' : i < 5 ? '+10' : '+20'}</strong><div className="weekly-checkin-day-state">{rec ? (rec.kind === 'makeup' ? '补签' : '已签') : '未完成'}</div></div>; })}
             </div>
-            <div className="anon-hint" style={{ textAlign: 'left', marginBottom: 10 }}>当前闪币：{weekly.coins} · {weekly.canMakeup ? '下一步需补签 ' + weekly.nextDate : weekly.canCheckin ? '今天可签到第' + weekly.nextMissing + '次' : '本周已完成或需先补签'}</div>
+            <div className="anon-hint" style={{ textAlign: 'left', marginBottom: 10 }}>当前鹏币：{weekly.coins} · {weekly.canMakeup ? '下一步需补签 ' + weekly.nextDate : weekly.canCheckin ? '今天可签到第' + weekly.nextMissing + '次' : '本周已完成或需先补签'}</div>
             {weekly.canCheckin && <button className="btn btn-primary btn-block" disabled={weeklyBusy} onClick={doWeeklyCheckin}>{weeklyBusy ? '处理中...' : '立即签到'}</button>}
-            {weekly.canMakeup && <button className="btn btn-secondary btn-block" disabled={weeklyBusy} onClick={doWeeklyMakeup}>{weeklyBusy ? '处理中...' : '补签 ' + weekly.nextDate + '（消耗15闪币）'}</button>}
+            {weekly.canMakeup && <button className="btn btn-secondary btn-block" disabled={weeklyBusy} onClick={doWeeklyMakeup}>{weeklyBusy ? '处理中...' : '补签 ' + weekly.nextDate + '（消耗15鹏币）'}</button>}
           </div>
         )}
         <div className="detail-card" style={{ marginBottom: 16 }}>
-          <strong>🎁 邀请新人赚闪币</strong>
-          <p className="anon-hint">分享你的 UID 邀请新用户。新用户登录后可在钱包填写你的 UID；绑定成功后，邀请双方各自随机获得 10–100 闪币。每个账号只能填写一次，绑定后不可更改。</p>
+          <strong>🎁 邀请新人赚鹏币</strong>
+          <p className="anon-hint">分享你的 UID 邀请新用户。新用户登录后可在钱包填写你的 UID；绑定成功后，邀请双方各自随机获得 10–100 鹏币。每个账号只能填写一次，绑定后不可更改。</p>
           <div className="uid-copy-row"><span>我的邀请码：<strong>{uid || '登录后查看'}</strong></span><button type="button" disabled={!uid} onClick={copyUid}>复制邀请码</button></div>
           <div className="anon-hint">已邀请 {referrals.total || 0} 人</div>
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
@@ -394,11 +394,11 @@ export default function Wallet() {
               </>
             )}
           </div>
-          {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 闪币 · {r.created_at}</div>)}
+          {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 鹏币 · {r.created_at}</div>)}
         </div>
 
         <div className="detail-card" style={{ marginBottom: 16 }}>
-          <strong>💳 闪币收付款</strong>
+          <strong>💳 鹏币收付款</strong>
           <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>使用校园墙内部收款码转账，不支持微信、支付宝等第三方付款码。</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary" onClick={() => setShowReceiveQr(true)} disabled={!uid}>我的收款码</button>
@@ -409,19 +409,19 @@ export default function Wallet() {
         <div className="wallet-recharge">
           <div className="wallet-recharge-head">
             <div>
-              <strong>充值闪币</strong>
+              <strong>充值鹏币</strong>
               <div className="wallet-pay-status">扫码赞赏后由管理员核对发放</div>
             </div>
-            <span className="recharge-ratio">1 元 = 100 闪币</span>
+            <span className="recharge-ratio">1 元 = 100 鹏币</span>
           </div>
           <div className="wallet-recharge-body">
             <button type="button" className="reward-qr-btn" onClick={() => setShowReward(true)}>
-              <img src="/reward-qr.png" alt="闪币充值赞赏码" />
+              <img src="/reward-qr.png" alt="鹏币充值赞赏码" />
               <span>点击放大</span>
             </button>
             <div className="wallet-recharge-tips">
               <p>1. <strong>仅支持微信支付</strong>，扫码赞赏对应金额。</p>
-              <p>2. <strong>赞赏留言必须填写你的 UID</strong>，否则无法发放闪币。</p>
+              <p>2. <strong>赞赏留言必须填写你的 UID</strong>，否则无法发放鹏币。</p>
               <div className="uid-copy-row">
                 <span>
                   我的 UID：
@@ -429,12 +429,12 @@ export default function Wallet() {
                 </span>
                 <button type="button" onClick={copyUid} disabled={!uid}>复制</button>
               </div>
-              <p>3. 兑换比例 <strong>100 闪币 = 1 元</strong>，例如赞赏 5 元发放 500 闪币。</p>
-              <p>4. 闪币将在 <strong>4 个工作日内</strong>发放，可在下方资金记录查看。</p>
+              <p>3. 兑换比例 <strong>100 鹏币 = 1 元</strong>，例如赞赏 5 元发放 500 鹏币。</p>
+              <p>4. 鹏币将在 <strong>4 个工作日内</strong>发放，可在下方资金记录查看。</p>
               <p className="legal-notice" style={{ textAlign: 'left' }}>
                 赞赏前请阅读
                 <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
-                ，赞赏行为视为同意相关条款；闪币不可提现。
+                ，赞赏行为视为同意相关条款；鹏币不可提现。
               </p>
               <div className="recharge-help">
                 <span>忘记填写 UID？</span>
@@ -489,7 +489,7 @@ export default function Wallet() {
       {showReceiveQr && (
         <Portal><div className="modal-overlay" onClick={() => setShowReceiveQr(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">我的闪币收款码</div>
+            <div className="modal-title">我的鹏币收款码</div>
             <div className="modal-sub">校园墙内置扫一扫可直接付款；使用手机相机等外部扫码会打开校园墙付款页面</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
               <div style={{ position: 'relative', width: 260, height: 260, background: '#fff' }}>
@@ -511,7 +511,7 @@ export default function Wallet() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">保存收款码图片</div>
             <div className="anon-hint" style={{ textAlign: 'center', margin: '8px 0' }}>图片格式：PNG（高清无损）</div>
-            <img src={receiveQrImage} alt="我的闪币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff' }} />
+            <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff' }} />
             <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}>⬇ 下载 PNG 到手机</button>
             <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setReceiveQrImage('')}>完成</button>
           </div>
@@ -521,7 +521,7 @@ export default function Wallet() {
         <Portal><div className="modal-overlay" onClick={() => setShowScanner(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">扫一扫付款</div>
-            <div className="modal-sub">将校园墙闪币收款码放入取景框，也可以上传二维码图片解码</div>
+            <div className="modal-sub">将校园墙鹏币收款码放入取景框，也可以上传二维码图片解码</div>
             <video ref={videoRef} muted playsInline style={{ width: '100%', maxHeight: 360, background: '#111', borderRadius: 12, objectFit: 'cover' }} />
             <label className="btn btn-secondary btn-block" style={{ display: 'block', textAlign: 'center', marginTop: 10 }}>从手机相册上传二维码图片<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { decodeQrImage(e.target.files?.[0]); e.target.value = ''; }} /></label>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setShowScanner(false)}>取消扫描</button>
@@ -531,16 +531,16 @@ export default function Wallet() {
       {showTransfer && (
         <Portal><div className="modal-overlay" onClick={() => !transferBusy && setShowTransfer(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">🪙 闪币付款</div>
+            <div className="modal-title">🪙 鹏币付款</div>
             <form onSubmit={submitTransfer}>
               {payeeLoading && <p className="anon-hint">正在核对收款账户…</p>}
               {payeeProfile && <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'var(--bg-secondary)', marginBottom: 12 }}>{payeeProfile.avatar ? <img src={payeeProfile.avatar} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(payeeProfile.nickname || '同学')[0]}</div>}<div><strong>{payeeProfile.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款方 · {transferTo}</div></div></div>}
               <div className="form-group"><label className="form-label">收款用户 ID</label><input className="form-input" value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setPayeeProfile(null); if (e.target.value.trim().length >= 3) api.getUser(e.target.value.trim()).then(setPayeeProfile).catch(() => {}); }} placeholder="扫描收款码自动填写" /></div>
-              <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入闪币数量" /></div>
+              <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入鹏币数量" /></div>
               <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
               <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
               <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}>🔗 分享 / 复制付款链接（金额可留空）</button>
-              <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。手续费 1%（不足 1 闪币按 1 闪币收取），由付款方额外承担；收款方收到完整金额。预计手续费：{transferAmount && Number(transferAmount) > 0 ? Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 闪币；预计总扣款：{transferAmount && Number(transferAmount) > 0 ? Number(transferAmount) + Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 闪币。当前余额：{data.coins} 闪币</p>
+              <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。手续费 1%（不足 1 鹏币按 1 鹏币收取），由付款方额外承担；收款方收到完整金额。预计手续费：{transferAmount && Number(transferAmount) > 0 ? Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币；预计总扣款：{transferAmount && Number(transferAmount) > 0 ? Number(transferAmount) + Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币。当前余额：{data.coins} 鹏币</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)} disabled={transferBusy}>取消</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={transferBusy}>{transferBusy ? '付款中...' : '确认付款'}</button>
@@ -555,11 +555,11 @@ export default function Wallet() {
         <Portal>
           <div className="modal-overlay" onClick={() => setShowReward(false)}>
             <div className="modal-card qr-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">充值闪币</div>
-              <div className="modal-sub">仅支持微信 · 1 元 = 100 闪币 · 赞赏留言请填写 UID</div>
-              <img src="/reward-qr.png" alt="闪币充值赞赏码" className="qr-modal-img" />
+              <div className="modal-title">充值鹏币</div>
+              <div className="modal-sub">仅支持微信 · 1 元 = 100 鹏币 · 赞赏留言请填写 UID</div>
+              <img src="/reward-qr.png" alt="鹏币充值赞赏码" className="qr-modal-img" />
               <div className="qr-modal-tip">我的 UID：<b>{uid || '未登录'}</b></div>
-              <div className="qr-modal-tip small">忘记填写 UID：到「校园介绍」找客服，或搜索 UID hxGnet 发信息；闪币将在 4 个工作日内发放。</div>
+              <div className="qr-modal-tip small">忘记填写 UID：到「校园介绍」找客服，或搜索 UID hxGnet 发信息；鹏币将在 4 个工作日内发放。</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={copyUid} disabled={!uid}>复制 UID</button>
                 <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setShowReward(false)}>关闭</button>
