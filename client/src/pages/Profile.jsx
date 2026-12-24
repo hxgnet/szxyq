@@ -335,7 +335,7 @@ export default function Profile() {
     e.preventDefault();
     const amount = Number(transferAmount);
     if (!transferTo.trim()) { alert('请输入收款用户 ID'); return; }
-    if (!Number.isInteger(amount) || amount <= 0) { alert('请输入正确的鹏币数量'); return; }
+    if (!Number.isInteger(amount) || amount <= 0) { alert('请输入正确的闪币数量'); return; }
     if (!/^\d{6}$/.test(transferPwd)) { alert('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）'); return; }
     try {
       const r = await api.transferCoins(transferTo.trim(), amount, transferNote, transferPwd);
@@ -390,7 +390,7 @@ export default function Profile() {
             ))}
             {showAvatarCreator && <AvatarCreator onClose={() => setShowAvatarCreator(false)} onSaved={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
             {isMe && <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarLibrary(true)}>🗂️ 头像库</button>}
-            {showAvatarLibrary && <AvatarLibrary currency="鹏币" currentAvatar={profile.avatar} onClose={() => setShowAvatarLibrary(false)} onChanged={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
+            {showAvatarLibrary && <AvatarLibrary currency="闪币" currentAvatar={profile.avatar} onClose={() => setShowAvatarLibrary(false)} onChanged={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
           </div>
           {editing ? (
             <Portal>
@@ -487,7 +487,7 @@ export default function Profile() {
                 <button type="button" className="stat-link" onClick={() => setFollowModal('following')}>关注 {followStats.following.length}</button>
                 <button type="button" className="stat-link" onClick={() => setFollowModal('followers')}>粉丝 {followStats.followers.length}</button>
                 {profile.reputation !== undefined && <> · 信誉分 {profile.reputation}</>}
-                {isMe && coins != null && <> · 🪙 {coins} 鹏币</>}
+                {isMe && coins != null && <> · 🪙 {coins} 闪币</>}
                 {' '}· 加入于 {profile.created_at?.slice(0, 10)}
               </p>
               {isMe && <button className="btn btn-secondary" style={{ marginTop: 12 }} onClick={() => setEditing(true)}>编辑资料</button>}
@@ -575,7 +575,7 @@ export default function Profile() {
           <div className="detail-card coin-card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>🪙 我的鹏币：{coins ?? 0}</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>🪙 我的闪币：{coins ?? 0}</div>
                 <div className="anon-hint" style={{ marginTop: 4 }}>可向其他同学转账，也可在群聊中发红包</div>
                 <div className="bound-email-row">
                   <span>提现绑定邮箱：<b>{boundEmail || '未绑定'}</b></span>
@@ -697,8 +697,8 @@ export default function Profile() {
       {showTransfer && (
         <Portal><div className="modal-overlay" onClick={() => setShowTransfer(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">🪙 鹏币转账</div>
-            <div className="modal-sub">当前余额：{coins ?? 0} 鹏币</div>
+            <div className="modal-title">🪙 闪币转账</div>
+            <div className="modal-sub">当前余额：{coins ?? 0} 闪币</div>
             <form onSubmit={transfer}>
               <div className="form-group">
                 <label className="form-label">收款用户 ID</label>
@@ -717,7 +717,7 @@ export default function Profile() {
                 <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
               </div>
               <p className="legal-notice" style={{ textAlign: 'left' }}>
-                鹏币不可提现，转错账号或产生纠纷由双方协商解决。确认转账即同意
+                闪币不可提现，转错账号或产生纠纷由双方协商解决。确认转账即同意
                 <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
               </p>
               <div style={{ display: 'flex', gap: 8 }}>
