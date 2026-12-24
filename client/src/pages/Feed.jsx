@@ -175,7 +175,7 @@ export default function Feed() {
     <div className="page feed-page">
       <div className="container feed-container">
         <div className="feed-overview">
-          <div><span className="feed-eyebrow">SHISHI NO.3 CAMPUS · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
+          <div><span className="feed-eyebrow">PENGSHAN CAMPUS · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
           <button type="button" className="btn btn-primary feed-create-button" onClick={() => navigate("/create")}>＋ 发布动态</button>
         </div>
         {announcements.length > 0 && <div className="announcement-marquee announcement-visual" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}>
@@ -224,8 +224,8 @@ export default function Feed() {
               <span className="activity-carousel-link">{activeActivity.activity_signup_required ? '活动报名 / 查看详情' : '查看活动详情'} <b>→</b></span>
             </div>
           ) : (
-            <div className="brand-slide-content" key="szxyq-home">
-              <div className="brand-slide-kicker">SHISHI NO.3 MIDDLE SCHOOL</div>
+            <div className="brand-slide-content" key="pengshan-home">
+              <div className="brand-slide-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
               <div className="brand-slide-title">三中校园墙</div>
               <div className="brand-slide-slogan">以青春之我，建青春之三中 · 今天，校园由你发声</div>
               <div className="brand-slide-chips">

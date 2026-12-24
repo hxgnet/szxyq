@@ -226,7 +226,6 @@ export default function Messages() {
               </div>
             ))
           }
-          
         </div>
 
         <div className="chat-composer-area">

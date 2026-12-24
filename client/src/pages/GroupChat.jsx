@@ -440,7 +440,6 @@ export default function GroupChat() {
               </div>
             );
           })}
-          
         </div>
 
         <div className="chat-composer-area">

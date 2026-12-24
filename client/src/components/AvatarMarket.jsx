@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api.js';
-const CURRENCY='鹏币';
+const CURRENCY='闪币';
 export default function AvatarMarket(){
  const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[detail,setDetail]=useState(null),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const load=async()=>{setLoading(true);setError('');try{setItems(await api.getAvatarMarket()||[]);}catch(e){setError(e.message||'头像商品加载失败');}finally{setLoading(false);}};

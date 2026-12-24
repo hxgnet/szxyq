@@ -49,7 +49,7 @@ export default function Header() {
   const { user } = useAuth();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const profileTo = user ? '/mine' : '/login';
+  const profileTo = user ? `/profile/${user.uid}` : '/login';
   return (
     <>
       <header className="topbar">

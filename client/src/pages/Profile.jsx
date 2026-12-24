@@ -31,13 +31,11 @@ const PRIVATE_FIELDS = [
 const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
 
 export default function Profile() {
-  const { id: routeId } = useParams();
+  const { id } = useParams();
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
-  // /mine 始终解析为当前登录用户；/profile/:id 专用于查看指定用户。
-  const id = routeId || user?.uid || '';
   const [ownPosts, setOwnPosts] = useState([]);
-  const isMe = !!user && String(user.uid) === String(id);
+  const isMe = !!user && user.uid === id;
   const [editing, setEditing] = useState(false);
   const [showAvatarCreator, setShowAvatarCreator] = useState(false);
   const [showAvatarLibrary, setShowAvatarLibrary] = useState(false);
@@ -289,7 +287,7 @@ export default function Profile() {
   };
   const downloadProfileQr = () => {
     if(!profileQrImage){alert('请先生成二维码图片');return;}
-    try{downloadPngBase64(profileQrImage,`szxyq-profile-${id}.png`);}catch(error){alert('保存主页二维码失败：'+(error.message||'请重试'));}
+    try{downloadPngBase64(profileQrImage,`pengshan-profile-${id}.png`);}catch(error){alert('保存主页二维码失败：'+(error.message||'请重试'));}
   };
 
   const copyProfileUrl = async () => {

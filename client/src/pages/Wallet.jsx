@@ -200,7 +200,7 @@ export default function Wallet() {
   };
   const exportQrImage = () => {
     if(!receiveQrImage){alert('请先生成收款码图片');return;}
-    try{downloadPngBase64(receiveQrImage,'鹏墙-我的收款码.png');}catch(error){alert('保存收款码失败：'+(error.message||'请重试'));}
+    try{downloadPngBase64(receiveQrImage,'三中校园墙-我的收款码.png');}catch(error){alert('保存收款码失败：'+(error.message||'请重试'));}
   };
 
   const createTransferLink = async () => {
@@ -215,11 +215,11 @@ export default function Wallet() {
     if (transferNote.trim()) link.searchParams.set('note', transferNote.trim().slice(0, 60));
     const url = link.toString();
     const shareText = amount == null
-      ? '请通过鹏墙向该账号付款，打开链接后填写金额并确认。'
-      : `请通过鹏墙向该账号支付 ${amount} 闪币，打开链接后核对信息并确认。`;
+      ? '请通过三中校园墙向该账号付款，打开链接后填写金额并确认。'
+      : `请通过三中校园墙向该账号支付 ${amount} 闪币，打开链接后核对信息并确认。`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: '鹏墙闪币付款', text: shareText, url });
+        await navigator.share({ title: '三中校园墙闪币付款', text: shareText, url });
         return;
       }
     } catch (error) {
@@ -354,7 +354,7 @@ export default function Wallet() {
   return (
     <div className="page wallet-page">
       <div className="container wallet-container">
-        <header className="wallet-page-heading"><div><span className="page-eyebrow">FLASH COINS · WALLET</span><h1>闪币钱包</h1><p>查看余额、签到奖励、收付款和资金记录。</p></div></header>
+        <header className="wallet-page-heading"><div><span className="page-eyebrow">CAMPUS COINS · WALLET</span><h1>闪币钱包</h1><p>查看余额、签到奖励、收付款和资金记录。</p></div></header>
         <div className="wallet-hero">
           <div className="wallet-label">我的闪币</div>
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>

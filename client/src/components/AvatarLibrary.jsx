@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api.js';
-export default function AvatarLibrary({onClose,currentAvatar,onChanged,currency='鹏币'}){
+export default function AvatarLibrary({onClose,currentAvatar,onChanged,currency='闪币'}){
  const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[listingId,setListingId]=useState(null),[price,setPrice]=useState('10');
  const load=async()=>{setLoading(true);try{setItems(await api.getAvatarLibrary()||[]);}catch(e){alert(e.message||'头像库加载失败');}finally{setLoading(false);}};
  useEffect(()=>{load();},[]);
