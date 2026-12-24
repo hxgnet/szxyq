@@ -20,7 +20,7 @@ export default function WithdrawVoucher({ data, uid, emailFallback = '' }) {
       </div>
       <div className="voucher-head">
         <div>
-          <div className="voucher-title">三中校园墙 · 提现凭证</div>
+          <div className="voucher-title">鹏山校园墙 · 提现凭证</div>
           <div className="voucher-sub">WITHDRAWAL VOUCHER</div>
         </div>
         <div className="voucher-seal">官方<br />防伪</div>
@@ -29,7 +29,7 @@ export default function WithdrawVoucher({ data, uid, emailFallback = '' }) {
       <div className="voucher-body">
         <div className="voucher-row"><span>提现单号</span><b>{data.order_no}</b></div>
         <div className="voucher-row"><span>防伪校验码</span><b className="voucher-code">{data.verify_code}</b></div>
-        <div className="voucher-row"><span>提现金额</span><b>{data.coins} 闪币</b></div>
+        <div className="voucher-row"><span>提现金额</span><b>{data.coins} 鹏币</b></div>
         <div className="voucher-row"><span>预计到账</span><b>¥ {data.amount_cny}</b></div>
         <div className="voucher-row"><span>收款账户</span><b>{data.account}</b></div>
         <div className="voucher-row"><span>提现邮箱</span><b>{email}</b></div>
