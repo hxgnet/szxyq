@@ -7,6 +7,24 @@
     <meta name="description" content="石狮市第三中学 · 三中校园墙：以青春之我，建青春之三中。校园交流、发帖、问答与互助平台。" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <title>三中校园墙 · 石狮市第三中学</title>
+    <script>
+      // WebIntoApp / Android WebView: refresh the page shell when a new frontend build is deployed.
+      window.__APP_VERSION__ = %%APP_VERSION%%;
+      (async () => {
+        try {
+          const response = await fetch("/?__version_check=" + Date.now(), { cache: "no-store" });
+          if (!response.ok) return;
+          const html = await response.text();
+          const match = html.match(/APP_VERSION__.*?"([^"]+)"/);
+          const remote = match && match[1];
+          if (!remote || remote === window.__APP_VERSION__) return;
+          const url = new URL(window.location.href);
+          if (url.searchParams.get("__app_refresh") === remote) return;
+          url.searchParams.set("__app_refresh", remote);
+          window.location.replace(url.toString());
+        } catch (_) { /* offline: keep the current startup screen */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"><div id="app-startup-fallback" style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;color:#25364a;text-align:center"><div><div style="font-size:32px;margin-bottom:12px">三中校园墙</div><div>正在启动，请稍候…</div></div></div></div>
