@@ -150,7 +150,7 @@ export default function GroupChat() {
     try {
       const r = await api.claimRedPacket(packetId);
       setCoins(r.coins);
-      alert(r.already ? `你已领取过该红包（${r.amount} 闪币）` : `抢到 ${r.amount} 闪币！`);
+      alert(r.already ? `你已领取过该红包（${r.amount} 鹏币）` : `抢到 ${r.amount} 鹏币！`);
       await loadMessages();
     } catch (e) { alert(e.message); }
   };
@@ -161,10 +161,10 @@ export default function GroupChat() {
     const total = Number(packetTotal);
     const count = Number(packetCount);
     const packetFee = Math.max(1, Math.ceil(total * 0.01));
-    if (!Number.isInteger(total) || total <= 0) { setError('请输入正确的红包总闪币'); return; }
+    if (!Number.isInteger(total) || total <= 0) { setError('请输入正确的红包总鹏币'); return; }
     if (!Number.isInteger(count) || count <= 0) { setError('请输入正确的红包个数'); return; }
     if (!/^\d{6}$/.test(packetPwd)) { setError('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）'); return; }
-    if (coins != null && coins < total + packetFee) { setError(`余额不足：红包 ${total} + 1% 税费 ${packetFee}，共需 ${total + packetFee} 闪币`); return; }
+    if (coins != null && coins < total + packetFee) { setError(`余额不足：红包 ${total} + 1% 税费 ${packetFee}，共需 ${total + packetFee} 鹏币`); return; }
     try {
       await api.createRedPacket(id, total, count, packetNote, packetPwd);
       setShowPacket(false);
@@ -337,7 +337,7 @@ export default function GroupChat() {
       <div className="container group-chat-container">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
-          {coins != null && <span className="coin-badge">🪙 {coins} 闪币</span>}
+          {coins != null && <span className="coin-badge">🪙 {coins} 鹏币</span>}
         </div>
         <div className="chat-header">
           <div className="avatar">
@@ -420,11 +420,11 @@ export default function GroupChat() {
                         <div className="redpacket-note">{m.share.packet.note}</div>
                         <div className="redpacket-meta">
                           {m.share.packet.remaining_count > 0
-                            ? `剩余 ${m.share.packet.remaining} 闪币 / ${m.share.packet.count} 个`
+                            ? `剩余 ${m.share.packet.remaining} 鹏币 / ${m.share.packet.count} 个`
                             : `已抢完（${m.share.packet.count} 个红包）`}
                         </div>
                         {m.share.packet.my_amount != null ? (
-                          <div className="redpacket-claimed">已领取 {m.share.packet.my_amount} 闪币</div>
+                          <div className="redpacket-claimed">已领取 {m.share.packet.my_amount} 鹏币</div>
                         ) : m.share.packet.remaining_count > 0 ? (
                           <button className="btn btn-primary redpacket-btn" onClick={() => claim(m.share.packet.id)}>开红包</button>
                         ) : (
@@ -440,7 +440,6 @@ export default function GroupChat() {
               </div>
             );
           })}
-          
         </div>
 
         <div className="chat-composer-area">
@@ -501,15 +500,15 @@ export default function GroupChat() {
         <Portal><div className="modal-overlay" onClick={() => setShowPacket(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">🧧 发群红包</div>
-            <div className="modal-sub">红包金额外另收 1% 税费（最低 1 闪币），由发送者承担</div>
+            <div className="modal-sub">红包金额外另收 1% 税费（最低 1 鹏币），由发送者承担</div>
             {error && <div className="form-error">{error}</div>}
             <form onSubmit={sendPacket}>
               <div className="form-group">
-                <label className="form-label">总闪币（当前余额 {coins ?? 0}）</label>
+                <label className="form-label">总鹏币（当前余额 {coins ?? 0}）</label>
                 <input className="form-input" type="number" min="1" value={packetTotal} onChange={(e) => setPacketTotal(e.target.value)} placeholder="例如 100" />
               </div>
               <div className="form-group">
-                <div className="settings-row-desc">红包：{Number(packetTotal) > 0 ? Number(packetTotal) : 0} 闪币 · 税费：{Number(packetTotal) > 0 ? Math.max(1, Math.ceil(Number(packetTotal) * 0.01)) : 0} 闪币 · 合计：{Number(packetTotal) > 0 ? Number(packetTotal) + Math.max(1, Math.ceil(Number(packetTotal) * 0.01)) : 0} 闪币</div>
+                <div className="settings-row-desc">红包：{Number(packetTotal) > 0 ? Number(packetTotal) : 0} 鹏币 · 税费：{Number(packetTotal) > 0 ? Math.max(1, Math.ceil(Number(packetTotal) * 0.01)) : 0} 鹏币 · 合计：{Number(packetTotal) > 0 ? Number(packetTotal) + Math.max(1, Math.ceil(Number(packetTotal) * 0.01)) : 0} 鹏币</div>
               </div>
               <div className="form-group">
                 <label className="form-label">红包个数</label>
@@ -524,7 +523,7 @@ export default function GroupChat() {
                 <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={packetPwd} onChange={(e) => setPacketPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
               </div>
               <p className="legal-notice" style={{ textAlign: 'left' }}>
-                闪币不可提现；红包发出后由群成员抢取，纠纷由双方协商。发送即同意
+                鹏币不可提现；红包发出后由群成员抢取，纠纷由双方协商。发送即同意
                 <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
               </p>
               <div style={{ display: 'flex', gap: 8 }}>
