@@ -1,4 +1,5 @@
 name: Deploy San Zhong Campus Wall
+# Local-first chat storage rollout
 on:
   push:
     branches: [main]
