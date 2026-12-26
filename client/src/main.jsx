@@ -12,8 +12,18 @@ if ('serviceWorker' in navigator) {
     .catch(() => {});
 }
 
+
 const rootElement = document.getElementById('root');
-if (rootElement) {
+
+async function startApp() {
+  try {
+    if (window.__APP_UPDATE_CHECK__) {
+      const shouldStart = await window.__APP_UPDATE_CHECK__;
+      if (shouldStart === false) return;
+    }
+  } catch { /* 网络或缓存 API 不可用时仍允许页面启动 */ }
+
+  if (!rootElement) return;
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <BrowserRouter>
@@ -22,3 +32,5 @@ if (rootElement) {
     </React.StrictMode>
   );
 }
+
+startApp();
