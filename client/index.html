@@ -47,6 +47,51 @@
         });
       })();
     </script>
-    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // 每次构建都有独立版本号。发现线上版本变化时，先清理旧网页缓存，再加载 React 入口。
+      window.__APP_VERSION__ = %%APP_VERSION%%;
+      (async function () {
+        var current = String(window.__APP_VERSION__ || '');
+        var remote = '';
+        try {
+          var response = await Promise.race([
+            fetch('/?__version_check=' + Date.now(), { cache: 'no-store' }),
+            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('version check timeout')); }, 3500); })
+          ]);
+          if (response && response.ok) {
+            var text = await response.text();
+            var match = text.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
+            remote = match ? match[1] : '';
+          }
+        } catch (_) { /* 网络不可用时继续尝试加载当前版本 */ }
+
+        if (remote && current && remote !== current) {
+          var url = new URL(window.location.href);
+          if (url.searchParams.get('__app_refresh') !== remote) {
+            try {
+              if ('serviceWorker' in navigator) {
+                var registrations = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
+              }
+            } catch (_) {}
+            try {
+              if ('caches' in window) {
+                var keys = await caches.keys();
+                await Promise.all(keys.map(function (key) { return caches.delete(key); }));
+              }
+            } catch (_) {}
+            url.searchParams.set('__app_refresh', remote);
+            window.location.replace(url.toString());
+            return;
+          }
+        }
+
+        // 确认版本后才执行入口模块，避免旧 HTML 先加载已被替换的懒加载 chunk。
+        var entry = document.createElement('script');
+        entry.type = 'module';
+        entry.src = '/src/main.jsx';
+        document.body.appendChild(entry);
+      })();
+    </script>
   </body>
 </html>
