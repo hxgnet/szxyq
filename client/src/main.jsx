@@ -27,7 +27,7 @@ async function startApp() {
   if (!rootElement) return;
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
-      <BrowserRouter>
+      <BrowserRouter useTransitions={false}>
         <App />
       </BrowserRouter>
     </React.StrictMode>
