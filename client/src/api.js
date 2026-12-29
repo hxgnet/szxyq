@@ -438,18 +438,15 @@ export const api = {
   adminUpdateUserProfile: (uid, data) =>
     request(`/admin/users/${uid}/profile`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
 
-  // Admin
-  // 管理后台使用当前已验证的用户会话，不在浏览器保存全站管理员口令。
-  adminLogin: () => {
+  // Admin：独立管理密码由服务器校验，返回 12 小时有效的签名会话。
+  adminLogin: async (password) => {
+    const result = await request('/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
+    localStorage.setItem('admin_token', result.token);
     sessionStorage.removeItem('admin_disabled');
-    return true;
+    sessionStorage.setItem('admin_role', result.role);
+    return result;
   },
-  isAdmin: () => {
-    try {
-      const user = JSON.parse(localStorage.getItem('user_info') || 'null');
-      return user?.role === 'admin' || user?.role === 'super';
-    } catch { return false; }
-  },
+  isAdmin: () => !!localStorage.getItem('admin_token'),
   adminLogout: () => {
     localStorage.removeItem('admin_token');
     sessionStorage.removeItem('admin_role');
@@ -470,7 +467,7 @@ export const api = {
   adminDeletePost: (id, reason = '', penaltyPoints = 0) =>
     fetch(BASE + `/admin/posts/${id}`, {
       method: 'DELETE',
-      headers: { ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), 'Content-Type': 'application/json' },
+      headers: { ...adminHeaders(), ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason, penalty_points: penaltyPoints }),
     }).then(async (r) => {
       const d = await r.json().catch(() => ({}));
@@ -525,7 +522,7 @@ export const api = {
   uploadAdminImage: (file) => {
     const fd = new FormData();
     fd.append('file', file);
-    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
+    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: { ...adminHeaders(), ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) } })
       .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
   },
 
@@ -554,8 +551,8 @@ export const api = {
 };
 
 function adminHeaders() {
-  // request() 会自动附带当前用户的 Authorization Bearer token。
-  return {};
+  const token = localStorage.getItem('admin_token');
+  return token ? { 'x-admin-token': token } : {};
 }
 
 export const CATEGORIES = [
