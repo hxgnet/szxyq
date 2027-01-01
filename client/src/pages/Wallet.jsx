@@ -393,7 +393,7 @@ export default function Wallet() {
           </div>
         )}
         {walletTab === 'invite' && <div className="detail-card" style={{ marginBottom: 16 }}>
-          <strong>🎁 邀请新人赚闪币</strong>
+          <strong><AppIcon name="Gift" size={17}/> 邀请新人赚闪币</strong>
           <p className="anon-hint">分享你的 UID 邀请新用户。新用户登录后可在钱包填写你的 UID；绑定成功后，邀请双方各自随机获得 10–100 闪币。每个账号只能填写一次，绑定后不可更改。</p>
           <div className="uid-copy-row"><span>我的邀请码：<strong>{uid || '登录后查看'}</strong></span><button type="button" disabled={!uid} onClick={copyUid}>复制邀请码</button></div>
           <div className="anon-hint">已邀请 {referrals.total || 0} 人</div>
@@ -413,7 +413,7 @@ export default function Wallet() {
 
         {walletTab === 'payment' && <>
         <div className="detail-card" style={{ marginBottom: 16 }}>
-          <strong>💳 闪币收付款</strong>
+          <strong><AppIcon name="CreditCard" size={17}/> 闪币收付款</strong>
           <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>使用校园墙内部收款码转账，不支持微信、支付宝等第三方付款码。</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary" onClick={() => setShowReceiveQr(true)} disabled={!uid}>我的收款码</button>
@@ -549,7 +549,7 @@ export default function Wallet() {
       {showTransfer && (
         <Portal><div className="modal-overlay" onClick={() => !transferBusy && setShowTransfer(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">🪙 闪币付款</div>
+            <div className="modal-title"><AppIcon name="Coins" size={18}/> 闪币付款</div>
             <form onSubmit={submitTransfer}>
               {payeeLoading && <p className="anon-hint">正在核对收款账户…</p>}
               {payeeProfile && <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'var(--bg-secondary)', marginBottom: 12 }}>{payeeProfile.avatar ? <img src={payeeProfile.avatar} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(payeeProfile.nickname || '同学')[0]}</div>}<div><strong>{payeeProfile.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款方 · {transferTo}</div></div></div>}
