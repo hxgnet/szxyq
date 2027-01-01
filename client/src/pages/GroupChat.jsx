@@ -362,7 +362,7 @@ export default function GroupChat() {
       <div className="container group-chat-container">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
-          {coins != null && <span className="coin-badge">🪙 {coins} 闪币</span>}
+          {coins != null && <span className="coin-badge"><AppIcon name="Coins" size={15}/> {coins} 闪币</span>}
         </div>
         <div className="chat-header">
           <div className="avatar">
