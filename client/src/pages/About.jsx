@@ -71,8 +71,8 @@ export default function About() {
     </header>
 
     <section aria-label="应用入口" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:14,margin:'12px 0 6px'}}>
-      <ActionLink href="https://www.webintoapp.com/download/apk/1757204/app-release.apk" icon="📲" title="下载 App 安装包" detail="安卓安装包 · 点击下载" external />
-      <ActionLink href="https://szxyq.pages.dev" icon="🌐" title="打开网页版" detail="szxyq.pages.dev" external />
+      <ActionLink href="https://www.webintoapp.com/download/apk/1757204/app-release.apk" icon="Smartphone" title="下载 App 安装包" detail="安卓安装包 · 点击下载" external />
+      <ActionLink href="https://szxyq.pages.dev" icon="Globe" title="打开网页版" detail="szxyq.pages.dev" external />
     </section>
     <p style={{margin:'7px 0 16px',color:muted,fontSize:10,lineHeight:1.6}}><AppIcon name="Lightbulb" size={14}/> App 更新提示：强制关闭 App 后重新打开，可自动刷新到最新网页版本。</p>
 
@@ -114,7 +114,7 @@ export default function About() {
           <p style={{margin:'3px 0 0',color:muted,fontSize:10}}>有建议或遇到问题？欢迎联系我们</p>
         </div>
       </div>
-      <ActionLink href="mailto:hx_gnet@qq.com" icon="✉️" title="反馈邮箱" detail="hx_gnet@qq.com"/>
+      <ActionLink href="mailto:hx_gnet@qq.com" icon="Mail" title="反馈邮箱" detail="hx_gnet@qq.com"/>
       <div style={{display:'flex',alignItems:'center',gap:11,padding:'12px 0',borderBottom:`1px solid ${line}`}}>
         <span style={{display:'grid',placeItems:'center',width:36,height:36,border:`1px solid ${line}`,borderRadius:10,background:'var(--canvas)'}}><AppIcon name="Newspaper" size={18}/></span>
         <span style={{display:'grid',gap:3}}><strong style={{color:ink,fontSize:12}}>服务号「虎孝服务」</strong><small style={{color:muted,fontSize:10}}>客服 UID：hxGnet</small></span>
@@ -123,7 +123,7 @@ export default function About() {
         <span style={{display:'grid',placeItems:'center',width:36,height:36,border:`1px solid ${line}`,borderRadius:10,background:'var(--canvas)'}}><AppIcon name="Wrench" size={18}/></span>
         <span style={{display:'grid',gap:3}}><strong style={{color:ink,fontSize:12}}>服务号「虎孝服务」</strong><small style={{color:muted,fontSize:10}}>客服 UID：hxGnet</small></span>
       </div>
-      <ActionLink href="https://work.weixin.qq.com/ca/cawcde6393385f3cec" icon="💬" title="在线微信客服" detail="点击联系人工客服" external/>
+      <ActionLink href="https://work.weixin.qq.com/ca/cawcde6393385f3cec" icon="MessageCircle" title="在线微信客服" detail="点击联系人工客服" external/>
     </section>
     <footer style={{marginTop:24,padding:'15px 0 0',borderTop:`1px solid ${line}`,color:muted,fontSize:10,lineHeight:1.9,textAlign:'center'}}>
       弘扬青春成长<br/><strong style={{color:ink,fontSize:11}}>勤学善思 · 积极向上 · 尊重包容 · 不断成长</strong>
