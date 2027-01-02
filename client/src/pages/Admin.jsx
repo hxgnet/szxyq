@@ -2009,7 +2009,10 @@ export default function Admin() {
       )}
 
       {userDetailLoading && (
-        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div clas{userDetail && (
+        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载中...</div></div></div></Portal>
+      )}
+
+      {userDetail && (
         <Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}>
           <div className="modal-box admin-detail-box" data-active-tab={userDetailTab} onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
@@ -2436,9 +2439,6 @@ export default function Admin() {
                 <button className="btn btn-danger" onClick={() => { banUser(userDetail.user.uid); }}>封禁</button>
               )}
               <button className="btn btn-secondary" onClick={() => setUserDetail(null)}>关闭</button>
-            </div>
-          </div>
-        </div></Portal>utton>
             </div>
           </div>
         </div></Portal>
