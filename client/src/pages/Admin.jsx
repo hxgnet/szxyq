@@ -87,6 +87,7 @@ export default function Admin() {
   const [coinForm, setCoinForm] = useState({ uid: '', amount: '', reason: '' });
   const [coinBusy, setCoinBusy] = useState(false);
   const [userDetail, setUserDetail] = useState(null);
+  const [userDetailTab, setUserDetailTab] = useState('overview');
   const [userDetailLoading, setUserDetailLoading] = useState(false);
   const [passwordHash, setPasswordHash] = useState(null);
   const [passwordHashLoading, setPasswordHashLoading] = useState(false);
@@ -2008,12 +2009,9 @@ export default function Admin() {
       )}
 
       {userDetailLoading && (
-        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载中...</div></div></div></Portal>
-      )}
-
-      {userDetail && (
+        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div clas{userDetail && (
         <Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}>
-          <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box admin-detail-box" data-active-tab={userDetailTab} onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>用户管理工作台</h3>
               <button className="btn btn-secondary" onClick={closeUserDetail}>关闭</button>
@@ -2033,8 +2031,16 @@ export default function Admin() {
                 </div>
               </div>
             </section>
+            <nav className="admin-user-tabs" aria-label="用户管理分区">
+              <button type="button" className={userDetailTab==='overview'?'active':''} aria-pressed={userDetailTab==='overview'} onClick={()=>setUserDetailTab('overview')}>账号概览</button>
+              <button type="button" className={userDetailTab==='edit'?'active':''} aria-pressed={userDetailTab==='edit'} onClick={()=>setUserDetailTab('edit')}>资料编辑</button>
+              <button type="button" className={userDetailTab==='security'?'active':''} aria-pressed={userDetailTab==='security'} onClick={()=>setUserDetailTab('security')}>账号安全</button>
+              <button type="button" className={userDetailTab==='activity'?'active':''} aria-pressed={userDetailTab==='activity'} onClick={()=>setUserDetailTab('activity')}>动态与关系</button>
+            </nav>
 
-            <details className="admin-detail-section admin-collapsible-section">
+
+            <div className="admin-user-content">
+<details className="admin-detail-section admin-collapsible-section" data-panel="overview">
               <summary className="admin-detail-summary">账号信息</summary>
               <div className="admin-detail-section-content">
               
@@ -2052,7 +2058,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="overview">
               <summary className="admin-detail-summary">详细地址与定位记录（仅超管可见）</summary>
               <div className="admin-detail-section-content">
               
@@ -2088,7 +2094,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="edit">
               <summary className="admin-detail-summary">超管操作 · UID / 用户名 / 自定义标签</summary>
               <div className="admin-detail-section-content">
               
@@ -2123,7 +2129,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="security">
               <summary className="admin-detail-summary">账号安全状态</summary>
               <div className="admin-detail-section-content">
                 <div className="admin-detail-grid">
@@ -2158,7 +2164,7 @@ export default function Admin() {
               </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="overview">
               <summary className="admin-detail-summary">个人资料</summary>
               <div className="admin-detail-section-content">
               
@@ -2178,7 +2184,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="activity">
               <summary className="admin-detail-summary">资料修改完整历史（修改前 / 修改后）</summary>
               <div className="admin-detail-section-content">
               
@@ -2224,7 +2230,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="edit">
               <summary className="admin-detail-summary">学部与毕业生确认</summary>
               <div className="admin-detail-section-content">
               
@@ -2243,7 +2249,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="edit">
               <summary className="admin-detail-summary">超管编辑个人资料（保存后通知用户）</summary>
               <div className="admin-detail-section-content">
               
@@ -2287,7 +2293,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="activity">
               <summary className="admin-detail-summary">关注 / 粉丝</summary>
               <div className="admin-detail-section-content">
               
@@ -2318,7 +2324,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="edit">
               <summary className="admin-detail-summary">闪币操作（当前余额：{userDetail.user.coins ?? 0}）</summary>
               <div className="admin-detail-section-content">
               
@@ -2331,7 +2337,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="activity">
               <summary className="admin-detail-summary">网络信息</summary>
               <div className="admin-detail-section-content">
               
@@ -2360,7 +2366,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="activity">
               <summary className="admin-detail-summary">历史帖子（{userDetail.posts.length}）</summary>
               <div className="admin-detail-section-content">
               
@@ -2390,7 +2396,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section">
+            <details className="admin-detail-section admin-collapsible-section" data-panel="activity">
               <summary className="admin-detail-summary">历史评论（{(userDetail.comments || []).length}）</summary>
               <div className="admin-detail-section-content">
               
@@ -2419,6 +2425,8 @@ export default function Admin() {
             </div>
             </details>
 
+            </div>
+
             <div className="admin-detail-actions">
               <button className="btn btn-primary" onClick={() => copyUserInfo(userDetail)}><AppIcon name="ClipboardCopy" size={15}/> 复制用户信息</button>
               <button className="btn btn-success" onClick={() => restoreReputation(userDetail.user.uid, userDetail.user.reputation)}>恢复信誉分</button>
@@ -2428,6 +2436,9 @@ export default function Admin() {
                 <button className="btn btn-danger" onClick={() => { banUser(userDetail.user.uid); }}>封禁</button>
               )}
               <button className="btn btn-secondary" onClick={() => setUserDetail(null)}>关闭</button>
+            </div>
+          </div>
+        </div></Portal>utton>
             </div>
           </div>
         </div></Portal>
