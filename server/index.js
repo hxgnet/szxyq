@@ -136,9 +136,9 @@ const cameraGalleryUpload = multer({
   limits: { fileSize: 40 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(String(file.originalname || '')).toLowerCase();
-    const imageExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif'];
-    if (/^image\//i.test(file.mimetype || '') || imageExt.includes(ext)) cb(null, true);
-    else cb(new Error('只允许上传照片'));
+    const mediaExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif', '.mp4', '.m4v', '.mov', '.webm', '.3gp'];
+    if (/^(image|video)\//i.test(file.mimetype || '') || mediaExt.includes(ext)) cb(null, true);
+    else cb(new Error('仅允许上传照片或视频'));
   },
 });
 
@@ -1654,8 +1654,8 @@ app.get('/api/users/:id/camera-gallery', async (req, res) => {
 
 app.post('/api/camera/gallery', auth, cameraGalleryUpload.single('photo'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
-  if (!String(req.file.mimetype || '').toLowerCase().startsWith('image/') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
-    return res.status(400).json({ error: '只允许上传照片' });
+  if (!/^(image|video)\//i.test(String(req.file.mimetype || '').toLowerCase()) && !['.jpg','.jpeg','.png','.webp','.heic','.heif','.mp4','.m4v','.mov','.webm','.3gp'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
+    return res.status(400).json({ error: '仅允许上传照片或视频' });
   }
   try {
     const originalName = String(req.file.originalname || '校园照片.jpg').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
